@@ -1,1 +1,21 @@
-{"cli":{"version":">=16.0.0","appVersionSource":"local"},"build":{"preview":{"distribution":"internal","android":{"buildType":"apk"}},"production":{"autoIncrement":true,"android":{"buildType":"app-bundle"}}}}
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "local" },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://eurzkmedgpulncxemqil.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_LR1k5VJYQT4Lo2Mzay8jpA_gbG9_5Qn"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "android": { "buildType": "app-bundle" },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://eurzkmedgpulncxemqil.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_LR1k5VJYQT4Lo2Mzay8jpA_gbG9_5Qn"
+      }
+    }
+  }
+}
