@@ -30,10 +30,10 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Link or create EAS project under @ziva1
+      - name: Link or create EAS project under @ziva1s-team
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx --yes eas-cli@latest init --account ziva1 --non-interactive
+        run: npx --yes eas-cli@latest init --account ziva1s-team --non-interactive
 
       - name: Build Android APK with EAS
         env:
