@@ -131,7 +131,7 @@ def _train(
             "seed": seed,
             "device": str(device),
             "python_version": platform.python_version(),
-            "torch_version": torch.__version__,
+            "torch_version": str(torch.__version__),
             "completed_at": datetime.now(UTC).isoformat(),
             "final_train_loss": final_train_loss,
             "final_validation_loss": final_validation_loss,
