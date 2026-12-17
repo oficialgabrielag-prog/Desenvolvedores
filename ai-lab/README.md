@@ -2,48 +2,57 @@
 
 Laboratório independente de investigação e treino de modelos próprios para o MEDLINK Angola.
 
-> Estado: fundação experimental. Nenhum modelo foi treinado ainda. Não é um dispositivo médico nem um sistema de diagnóstico.
+> Estado: fundação experimental. O modelo ainda não foi treinado com um corpus real. Não é um dispositivo médico nem um sistema de diagnóstico.
 
 ## Princípios
 - O MEDLINK Brain começa com pesos aleatórios: não utiliza pesos de modelos comerciais ou APIs de IA externas.
 - Código e ferramentas open-source são permitidos, sujeitos à revisão das respectivas licenças.
-- Dados clínicos identificáveis, prontuários e dados de utilizadores não entram no treino.
+- Dados clínicos identificáveis, prontuários, dados de contas e conversas privadas não entram no treino.
 - Só usar corpora com licença, proveniência e direitos de utilização documentados.
 - Separar modelo de linguagem, conhecimento médico recuperado e regras de segurança clínica.
 - Não ligar este laboratório à base de dados de produção nem à aplicação Android nesta fase.
 
 ## Estrutura
-- `medlink_brain/`: tokenizer e Transformer causal.
-- `configs/`: configurações versionadas de experiências.
-- `training/`: preparação e execução de treino.
-- `data/README.md`: política de dados; os datasets não são versionados neste repositório.
-- `tests/`: testes unitários.
+- medlink_brain/: tokenizer, Transformer causal, validação de dados e treino.
+- configs/: configurações versionadas de experiências.
+- data/manifests/: manifestos de proveniência; o exemplo está deliberadamente por aprovar.
+- data/approved/: localização de corpora aprovados; os datasets não são versionados no Git.
+- data/README.md: política de dados.
+- tests/: testes unitários e smoke test de treino sintético em CPU.
 
 ## Requisitos
-Python 3.11 ou 3.12. PyTorch é instalado separadamente conforme CPU/CUDA e a GPU cloud escolhida.
+Python 3.11 ou 3.12. Instale PyTorch conforme CPU/CUDA e o ambiente de execução escolhido.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-```
+    python -m venv .venv
+    source .venv/bin/activate
+    pip install -e ".[dev]"
 
-No Windows PowerShell, active com `.venv\\Scripts\\Activate.ps1`.
+No Windows PowerShell, active com .venv\Scripts\Activate.ps1.
 
 ## Testes
-```bash
-pytest
-```
+    pytest
+    ruff check .
 
-## Preparar corpus
-Coloque apenas ficheiros de texto autorizados em `data/approved/`. Um corpus só pode ser usado quando tiver fonte, licença, data de aquisição, idioma e validação registados. Nunca colocar dados pessoais ou clínicos identificáveis.
+A CI utiliza PyTorch CPU-only e executa um treino sintético mínimo, sem dados clínicos e sem GPU.
 
-## Treino inicial (GPU recomendada)
-```bash
-python -m medlink_brain.training --config configs/brain-v0.1.json --data data/approved/corpus.txt --output runs/brain-v0.1
-```
+## Aprovação de datasets
+Antes de usar qualquer corpus:
+1. Coloque o ficheiro UTF-8 .txt em data/approved/.
+2. Copie data/manifests/dataset.example.json para um manifesto próprio em data/manifests/.
+3. Registe fonte, licença, data de aquisição, idiomas, SHA-256, direitos, análise de dados pessoais/clínicos e revisão humana.
+4. Só depois de confirmar os direitos e de uma revisão documentada, marque rights_confirmed=true, personal_data=false, health_data=false, review_status=approved, e indique revisor e data.
+5. Valide antes do treino:
 
-O treino não começa automaticamente. Primeiro validar a proveniência dos dados, testar em CPU com um corpus minúsculo e medir memória/tempo numa GPU cloud. Não contratar GPU nem iniciar custos sem autorização.
+    python -m medlink_brain.data_validation --manifest data/manifests/MEU_DATASET.json
+
+A validação bloqueia manifestos pendentes, dados pessoais ou de saúde, caminhos fora de data/approved/, ficheiros não UTF-8 e divergências SHA-256. A validação automática não substitui análise jurídica, de licença, ética ou institucional.
+
+## Treino
+    python -m medlink_brain.training --config configs/brain-v0.1.json --manifest data/manifests/MEU_DATASET.json --output runs/brain-v0.1 --device auto
+
+Os checkpoints guardam configuração, parâmetros de treino, versões de software, hash do corpus e referência da revisão. Não guardam o texto bruto do corpus.
+
+O treino real não começa automaticamente. Primeiro validar a proveniência, realizar smoke tests sintéticos e medir memória/tempo numa GPU cloud. Não contratar GPU nem iniciar custos sem autorização.
 
 ## Limitações
-O protótipo é um modelo de investigação de próxima previsão de byte. Não tem capacidade clínica validada, não diagnostica, não prescreve e não deve orientar decisões de saúde. Antes de qualquer piloto são necessários avaliação científica, revisão clínica, gestão de risco, segurança, privacidade e validação regulatória aplicável.
+O protótipo é um modelo de investigação de próxima previsão de byte. Não é um chatbot instruído, não tem conhecimento médico validado, não diagnostica, não prescreve e não deve orientar decisões de saúde. Antes de qualquer piloto são necessários avaliação científica, revisão clínica, gestão de risco, segurança, privacidade e validação regulatória aplicável.
