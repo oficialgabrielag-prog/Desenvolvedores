@@ -1,0 +1,7 @@
+# Never commit real corpora.
+/approved/*
+!/approved/.gitkeep
+
+# Keep private dataset-specific manifests local; only the reviewed template is tracked.
+/manifests/*.json
+!/manifests/dataset.example.json
