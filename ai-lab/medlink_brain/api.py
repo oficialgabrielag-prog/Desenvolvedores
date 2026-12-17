@@ -73,7 +73,6 @@ def complete(request: CompletionRequest) -> dict[str, str | bool]:
         )
     model, tokenizer = _engine
     try:
-        device = next(model.parameters()).device
         with torch.inference_mode():
             full_text = generate_text(
                 model,
