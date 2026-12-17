@@ -1,0 +1,1 @@
+{"expo":{"name":"MEDLINK Angola","slug":"medlink-angola","scheme":"medlink","version":"1.0.0","orientation":"portrait","userInterfaceStyle":"light","newArchEnabled":true,"android":{"package":"ao.medlink.app","versionCode":1},"plugins":["expo-router"],"experiments":{"typedRoutes":true}}}

@@ -1,0 +1,1 @@
+export const theme = { colors: { navy: '#123B67', blue: '#1769AA', blueLight: '#EAF3FB', background: '#F4F8FC', surface: '#FFFFFF', text: '#172B43', muted: '#718096', border: '#E3EBF3', success: '#16866A', danger: '#C64B54' } };
