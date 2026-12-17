@@ -10,7 +10,6 @@ import torch
 
 from .data_validation import validate_manifest
 from .generation import load_checkpoint
-from .tokenizer import ByteTokenizer
 
 
 @torch.inference_mode()
