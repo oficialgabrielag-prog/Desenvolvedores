@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b35"><title>MEDLINK AI Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#071321;--panel:#0d2035;--panel2:#102942;--line:#1d3b57;--muted:#8ca6bd;--text:#edf6ff;--cyan:#4bd5d0;--blue:#4c91ff;--amber:#ffc76b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#123b58 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input{font:inherit}.shell{display:grid;grid-template-columns:250px 1fr;min-height:100vh}.side{padding:28px 18px;border-right:1px solid var(--line);background:#081827}.brand{display:flex;align-items:center;gap:12px;margin:0 8px 34px}.mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#55ddd2,#3679e8);display:grid;place-items:center;color:#061a2b;font-weight:900;font-size:19px}.brand strong{display:block;letter-spacing:.08em}.brand small{color:var(--muted)}.navlabel{font-size:10px;letter-spacing:.16em;color:#67839c;margin:24px 10px 9px}.nav button{width:100%;text-align:left;padding:12px;border:0;border-radius:10px;background:transparent;color:#a9bfd2;cursor:pointer;margin:2px 0}.nav button.active,.nav button:hover{background:#15334c;color:#fff}.nav button span{display:inline-block;width:25px;color:var(--cyan)}.sidefoot{position:absolute;bottom:22px;color:#7993a9;font-size:12px;padding:0 10px}.main{padding:28px clamp(18px,4vw,54px);max-width:1500px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:26px}.eyebrow{font-size:11px;letter-spacing:.17em;color:var(--cyan);font-weight:700}.top h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:6px 0}.top p{margin:7px 0 0;color:var(--muted)}.status{border:1px solid #70572b;background:#352a18;color:var(--amber);border-radius:30px;padding:8px 13px;font-size:12px;white-space:nowrap}.notice{display:flex;gap:12px;padding:14px 16px;background:#302718;border:1px solid #72552b;border-radius:13px;color:#f4d6a3;margin-bottom:22px;font-size:13px}.notice b{color:#ffd38b}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:18px}.card{background:linear-gradient(145deg,#10263d,#0b1d30);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0}.metric-label{color:var(--muted);font-size:12px}.metric{font-size:26px;font-weight:750;margin:9px 0 2px}.metric-sub{font-size:11px;color:#7592aa}.section{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}.card h2{font-size:16px;margin:0 0 15px}.specs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.spec{padding:12px;border-radius:10px;background:#0a1a2b}.spec small{display:block;color:var(--muted);font-size:11px}.spec b{font-size:17px}.steps{display:grid;gap:13px}.step{display:flex;gap:11px;align-items:flex-start}.dot{width:9px;height:9px;background:#718ba2;border-radius:50%;margin-top:6px;flex:none}.step b{display:block;font-size:13px}.step small{color:var(--muted)}.view{display:none}.view.active{display:block}.chatbox{display:flex;flex-direction:column;height:min(62vh,620px);min-height:390px}.chatlog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:4px 2px 18px}.msg{max-width:82%;padding:12px 14px;border-radius:13px;font-size:14px}.msg.ai{background:#102b43;border:1px solid #21425d;align-self:flex-start}.msg.user{background:#1b4970;align-self:flex-end}.msg small{display:block;color:#8ca6bd;font-size:10px;margin-bottom:4px}.composer{display:flex;gap:9px;border-top:1px solid var(--line);padding-top:14px}.composer input{min-width:0;flex:1;background:#071827;border:1px solid #294761;color:white;border-radius:11px;padding:12px}.primary{border:0;background:linear-gradient(120deg,#4bd5d0,#5796ff);color:#061827;font-weight:750;border-radius:10px;padding:0 18px;cursor:pointer}.primary:disabled{opacity:.45;cursor:not-allowed}.muted{color:var(--muted)}.tag{display:inline-block;border:1px solid #31536d;color:#a9c7dc;border-radius:7px;padding:4px 8px;font-size:11px;margin:3px}.code{font-family:ui-monospace,monospace;color:#a9d6e8;font-size:12px;white-space:pre-wrap;background:#081827;padding:14px;border-radius:10px}.wide{grid-column:1/-1}.footer{color:#66829a;font-size:11px;margin-top:25px}
+@media(max-width:850px){.shell{grid-template-columns:1fr}.side{padding:12px 14px;border-right:0;border-bottom:1px solid var(--line)}.brand{margin:0 4px 10px}.navlabel,.sidefoot{display:none}.nav{display:flex;overflow:auto;gap:5px}.nav button{white-space:nowrap;width:auto;padding:9px 11px}.main{padding-top:22px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.section{grid-template-columns:1fr}}
+@media(max-width:440px){.top{align-items:flex-start;flex-direction:column}.status{white-space:normal}.grid{gap:9px}.card{padding:14px}.metric{font-size:22px}.specs{grid-template-columns:1fr 1fr}}
+</style></head>
+<body><div class="shell">
+<aside class="side"><div class="brand"><div class="mark">M</div><div><strong>MEDLINK AI</strong><small>Research Lab · Angola</small></div></div>
+<div class="navlabel">WORKSPACE</div><nav class="nav">
+<button class="active" data-view="overview"><span>▦</span> Visão geral</button>
+<button data-view="chat"><span>◉</span> Testar conversa</button>
+<button data-view="architecture"><span>⌘</span> Arquitectura</button>
+<button data-view="activity"><span>◷</span> Execução & avaliação</button>
+</nav><div class="sidefoot">Ambiente independente · AI Lab v0.1</div></aside>
+<main class="main">
+<header class="top"><div><div class="eyebrow">MEDLINK BRAIN / LABORATÓRIO</div><h1 id="pageTitle">Visão geral</h1><p>Construção e investigação de um modelo próprio, desde a base.</p></div><div class="status">● EXPERIMENTAL · SEM VALIDAÇÃO CLÍNICA</div></header>
+<div class="notice"><div>⚠</div><div><b>Ambiente de investigação — não é um serviço médico.</b><br>O protótipo actual não foi treinado com dados clínicos, não tem validação médica e não pode diagnosticar, prescrever ou orientar decisões de saúde.</div></div>
+<section class="view active" id="overview">
+<div class="grid">
+<div class="card"><div class="metric-label">Estado do modelo</div><div class="metric">Base</div><div class="metric-sub">Arquitectura inicial criada</div></div>
+<div class="card"><div class="metric-label">Parâmetros estimados</div><div class="metric">~10,8 M</div><div class="metric-sub">Estimativa da configuração</div></div>
+<div class="card"><div class="metric-label">Treino real</div><div class="metric">Não iniciado</div><div class="metric-sub">Sem corpus aprovado</div></div>
+<div class="card"><div class="metric-label">Checkpoint</div><div class="metric">Nenhum</div><div class="metric-sub">Ainda não existe modelo treinado</div></div>
+</div>
+<div class="section">
+<div class="card"><h2>Configuração actual · brain-v0.1</h2><div class="specs">
+<div class="spec"><small>Embedding</small><b>384</b></div><div class="spec"><small>Camadas Transformer</small><b>6</b></div>
+<div class="spec"><small>Attention heads</small><b>6</b></div><div class="spec"><small>Context length</small><b>256</b></div>
+<div class="spec"><small>Vocabulário byte-level</small><b>258</b></div><div class="spec"><small>Dropout</small><b>0,1</b></div>
+</div><p class="muted" style="font-size:12px;margin:14px 0 0">Configuração lida do ficheiro brain-v0.1.json. A contagem de parâmetros é aproximada.</p></div>
+<div class="card"><h2>Estado do laboratório</h2><div class="steps">
+<div class="step"><i class="dot"></i><div><b>Estrutura do modelo</b><small>Implementada no repositório</small></div></div>
+<div class="step"><i class="dot"></i><div><b>Validação de dados</b><small>Regras e manifesto de aprovação criados</small></div></div>
+<div class="step"><i class="dot"></i><div><b>Geração e avaliação</b><small>Código preparado; sem checkpoint real</small></div></div>
+<div class="step"><i class="dot"></i><div><b>Treino com corpus aprovado</b><small>Ainda não executado</small></div></div>
+</div></div></div></section>
+<section class="view" id="chat"><div class="card chatbox"><h2>Área de conversa · sandbox visual</h2><div class="muted" style="font-size:12px;margin-top:-10px;margin-bottom:12px">Esta caixa demonstra a interface. Não está ligada ao modelo nem executa inferência.</div><div class="chatlog" id="chatlog"><div class="msg ai"><small>MEDLINK LAB · INTERFACE</small>Bem-vindo ao laboratório MEDLINK AI. A interface de conversa está pronta para testes de experiência, mas o motor de geração ainda não está ligado a esta página. Não introduza dados pessoais ou informações médicas reais.</div></div><form class="composer" id="chatForm"><input id="chatInput" maxlength="500" placeholder="Escreva uma mensagem de teste…" autocomplete="off"><button class="primary" type="submit">Enviar</button></form></div></section>
+<section class="view" id="architecture"><div class="card"><h2>Arquitectura de investigação</h2><p class="muted">Componentes previstos e estado actual, sem ligação à aplicação de produção.</p><div class="code">Interface de laboratório (esta página)
+        │
+        ▼
+API própria MEDLINK (a implementar)
+        │
+        ├── MEDLINK Brain · Transformer causal
+        │       └── Tokenizer byte-level (258 tokens)
+        │
+        ├── Conhecimento médico / RAG (planeado)
+        │
+        └── Camada de segurança clínica (planeada)
+
+Treino: PyTorch → GPU cloud (não contratado)
+Dados: corpus com licença e revisão → validação → treino
+Artefactos: checkpoints privados e métricas de avaliação</div>
+<div style="margin-top:16px"><span class="tag">Python</span><span class="tag">PyTorch</span><span class="tag">Transformer causal</span><span class="tag">Treino próprio</span><span class="tag">Sem API comercial</span><span class="tag">Sem dados clínicos nesta fase</span></div></div></section>
+<section class="view" id="activity"><div class="card"><h2>Execução e avaliação</h2><p class="muted">Não existem execuções de treino real registadas neste ambiente.</p><div class="specs">
+<div class="spec"><small>Última execução</small><b>—</b></div><div class="spec"><small>Loss de treino</small><b>—</b></div>
+<div class="spec"><small>Loss de validação</small><b>—</b></div><div class="spec"><small>Perplexidade</small><b>—</b></div>
+<div class="spec"><small>Dataset aprovado</small><b>0</b></div><div class="spec"><small>Checkpoints</small><b>0</b></div>
+</div><p class="muted" style="font-size:12px;margin-top:16px">Os campos estão vazios intencionalmente. Só serão preenchidos com resultados reais provenientes de uma execução validada.</p></div></section>
+<div class="footer">MEDLINK AI Lab · branch medlink-ai-lab · painel estático de demonstração · não ligado à produção</div>
+</main></div>
+<script>
+const titles={overview:"Visão geral",chat:"Testar conversa",architecture:"Arquitectura",activity:"Execução & avaliação"};
+document.querySelectorAll("[data-view]").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===btn));document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===btn.dataset.view));document.getElementById("pageTitle").textContent=titles[btn.dataset.view]}));
+document.getElementById("chatForm").addEventListener("submit",e=>{e.preventDefault();const input=document.getElementById("chatInput"),value=input.value.trim();if(!value)return;const log=document.getElementById("chatlog");const user=document.createElement("div");user.className="msg user";user.textContent=value;log.appendChild(user);const reply=document.createElement("div");reply.className="msg ai";const label=document.createElement("small");label.textContent="MEDLINK LAB · RESPOSTA DA INTERFACE";reply.appendChild(label);reply.appendChild(document.createTextNode("Mensagem recebida apenas pela demonstração visual. O modelo ainda não está ligado ao chat; nenhuma resposta de IA foi gerada."));log.appendChild(reply);input.value="";log.scrollTop=log.scrollHeight});
+</script></body></html>
