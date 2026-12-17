@@ -31,7 +31,7 @@ def load_checkpoint(
     config_data = checkpoint.get("model_config")
     state_dict = checkpoint.get("model_state_dict")
     if not isinstance(config_data, dict) or not isinstance(state_dict, dict):
-        raise ValueError("checkpoint is missing model configuration or weights")
+        raise TypeError("checkpoint is missing model configuration or weights")
 
     config = ModelConfig(**config_data)
     config.validate()
