@@ -5,12 +5,13 @@ Status: source selected for controlled acquisition; no corpus has been downloade
 ## Initial candidate: Tatoeba Portuguese CC0 sentences
 
 - Source: https://tatoeba.org/en/downloads
-- Dataset scope: text sentences explicitly listed in Tatoeba's **Sentences (CC0)** export, filtered to Portuguese only.
+- Dataset scope: records from Tatoeba's **Sentences (CC0)** export only, filtered to Portuguese (`por`, ISO 639-3).
 - License: CC0 1.0 for the selected CC0 export. Do not mix in the general CC-BY 2.0 FR sentences.
-- Exclusions: all audio, user/profile metadata, contributor personal data, sentence comments, and any records outside the CC0 export.
+- Expected fields in the CC0 export: sentence ID, language code, text, last-modified date.
+- Exclusions: all audio, the general CC-BY export, user/profile metadata, comments, and any records outside the CC0 export.
 - Required checks before approval:
-  1. Download only the official CC0 export.
-  2. Verify the Portuguese language code and inspect the file schema.
+  1. Download only the official CC0 export and confirm its exact filename and published checksum, if provided.
+  2. Verify the Portuguese language code and inspect the actual file schema before parsing.
   3. Retain source URL, retrieval timestamp, release/export identifier, license URL, and SHA-256.
   4. Deduplicate exact sentences and remove empty, malformed, or non-Portuguese records.
   5. Scan for personal data and sensitive health information; quarantine suspicious samples rather than training on them.
