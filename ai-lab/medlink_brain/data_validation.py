@@ -1,11 +1,11 @@
 """Validate dataset provenance and safety gates before MEDLINK AI training."""
 
 import argparse
+from datetime import date, datetime
 import hashlib
 import json
-import re
-from datetime import date, datetime
 from pathlib import Path, PurePosixPath
+import re
 from urllib.parse import urlparse
 
 
@@ -31,7 +31,7 @@ _REQUIRED_FIELDS = {
 
 def _https_url(value: object, field: str) -> None:
     if not isinstance(value, str):
-        raise ValueError(f"{field} must be an HTTPS URL")
+        raise TypeError(f"{field} must be an HTTPS URL")
     parsed = urlparse(value)
     if parsed.scheme != "https" or not parsed.netloc:
         raise ValueError(f"{field} must be an HTTPS URL")
@@ -39,9 +39,9 @@ def _https_url(value: object, field: str) -> None:
 
 def _aware_datetime(value: object, field: str) -> None:
     if not isinstance(value, str):
-        raise ValueError(f"{field} must be an ISO-8601 datetime with timezone")
+        raise TypeError(f"{field} must be an ISO-8601 datetime with timezone")
     try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value)
     except ValueError as exc:
         raise ValueError(f"{field} must be a valid ISO-8601 datetime") from exc
     if parsed.tzinfo is None or parsed.utcoffset() is None:
@@ -59,7 +59,7 @@ def validate_manifest(manifest_path: str | Path) -> tuple[dict, Path]:
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError("manifest must be valid UTF-8 JSON") from exc
     if not isinstance(manifest, dict):
-        raise ValueError("manifest root must be a JSON object")
+        raise TypeError("manifest root must be a JSON object")
 
     missing = sorted(_REQUIRED_FIELDS - manifest.keys())
     if missing:
@@ -131,7 +131,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Validate a MEDLINK AI dataset manifest")
     parser.add_argument("--manifest", required=True, help="Path under data/manifests/")
     args = parser.parse_args()
-    manifest, corpus_path = validate_manifest(args.manifest)
+    try:
+        manifest, corpus_path = validate_manifest(args.manifest)
+    except (OSError, TypeError, ValueError) as exc:
+        parser.error(str(exc))
     print(
         json.dumps(
             {
