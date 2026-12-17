@@ -47,6 +47,20 @@ Antes de usar qualquer corpus:
 
 A validação bloqueia manifestos pendentes, dados pessoais ou de saúde, caminhos fora de data/approved/, ficheiros não UTF-8 e divergências SHA-256. A validação automática não substitui análise jurídica, de licença, ética ou institucional.
 
+## Avaliação e geração
+
+Depois de produzir um checkpoint com um dataset aprovado, execute a avaliação no segmento final reservado do mesmo corpus:
+
+    python -m medlink_brain.evaluation --checkpoint runs/brain-v0.1/checkpoint.pt --manifest data/manifests/MEU_DATASET.json --device cpu
+
+O relatório apresenta cross-entropy, perplexidade e exactidão do próximo token. Estes indicadores medem previsão estatística no corpus; não medem conhecimento médico, segurança clínica ou capacidade de diagnóstico.
+
+Para gerar uma continuação experimental:
+
+    python -c "from medlink_brain.generation import load_checkpoint, generate_text; model, tokenizer, _ = load_checkpoint('runs/brain-v0.1/checkpoint.pt'); print(generate_text(model, tokenizer, 'MEDLINK Angola', max_new_tokens=120, temperature=0.8, top_k=40))"
+
+A geração suporta temperatura, top-k e descodificação greedy para testes determinísticos. Texto gerado por pesos aleatórios ou treino pequeno pode ser incoerente e não deve ser usado para aconselhamento de saúde.
+
 ## Treino
     python -m medlink_brain.training --config configs/brain-v0.1.json --manifest data/manifests/MEU_DATASET.json --output runs/brain-v0.1 --device auto
 
