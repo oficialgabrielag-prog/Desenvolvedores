@@ -3,7 +3,6 @@ import torch
 from medlink_brain.config import ModelConfig
 from medlink_brain.generation import generate_text, generate_tokens, load_checkpoint
 from medlink_brain.model import MEDLINKBrain
-from medlink_brain.tokenizer import ByteTokenizer
 
 
 def _small_model():
