@@ -1,0 +1,18 @@
+{
+  "dataset_id": "REPLACE_WITH_UNIQUE_DATASET_ID",
+  "source_name": "REQUIRED_DATASET_NAME",
+  "source_url": "https://REPLACE_WITH_AUTHORITATIVE_SOURCE",
+  "license_name": "REQUIRED_LICENSE_OR_DATA_USE_AGREEMENT",
+  "license_url": "https://REPLACE_WITH_LICENSE_TEXT",
+  "acquired_at": "YYYY-MM-DD",
+  "languages": ["pt"],
+  "file": "approved/REPLACE_WITH_CORPUS.txt",
+  "sha256": "REPLACE_WITH_64_CHARACTER_SHA256",
+  "rights_confirmed": false,
+  "personal_data": true,
+  "health_data": true,
+  "review_status": "pending",
+  "reviewed_by": "",
+  "reviewed_at": "",
+  "review_notes": "Template only. Replace every field and obtain a documented review before training."
+}
