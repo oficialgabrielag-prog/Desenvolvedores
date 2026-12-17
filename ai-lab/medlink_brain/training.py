@@ -4,7 +4,7 @@ import argparse
 import hashlib
 import json
 import platform
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import torch
@@ -132,7 +132,7 @@ def _train(
             "device": str(device),
             "python_version": platform.python_version(),
             "torch_version": torch.__version__,
-            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "completed_at": datetime.now(UTC).isoformat(),
             "final_train_loss": final_train_loss,
             "final_validation_loss": final_validation_loss,
         },
@@ -180,7 +180,7 @@ def main() -> None:
             seed=args.seed,
             device_name=args.device,
         )
-    except (OSError, ValueError, RuntimeError) as exc:
+    except (OSError, TypeError, ValueError, RuntimeError) as exc:
         parser.error(str(exc))
 
 
