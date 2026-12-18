@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
@@ -18,6 +18,7 @@ export default function Home() {
     { icon: 'sparkles-outline', title: 'MEDLINK AI', subtitle: 'Laboratório experimental de inteligência artificial', path: '/(tabs)/ai' },
     { icon: 'medkit-outline', title: 'Unidades de saúde', subtitle: 'Consultar hospitais e clínicas', path: '/(tabs)/services' },
     { icon: 'calendar-outline', title: 'Consultas', subtitle: 'Solicitar e acompanhar pedidos', path: '/(tabs)/appointments' },
+    { icon: 'clipboard-outline', title: 'Painel do profissional', subtitle: 'Gerir pedidos de consulta (perfis verificados)', path: '/(tabs)/provider-appointments' },
   ] as const;
 
   return (
@@ -33,10 +34,7 @@ export default function Home() {
       </View>
       <Text style={s.hello}>Olá{first ? ', ' + first : ''} 👋</Text>
       <Text style={s.caption}>Como podemos cuidar melhor de si hoje?</Text>
-      <Pressable
-        style={s.alert}
-        onPress={() => router.push('/(tabs)/emergency-settings' as any)}
-      >
+      <Pressable style={s.alert} onPress={() => router.push('/(tabs)/emergency-settings' as any)}>
         <Ionicons name="alert-circle" size={27} color="white" />
         <View style={{ flex: 1 }}>
           <Text style={s.alertTitle}>Precisa de ajuda urgente?</Text>
@@ -44,14 +42,10 @@ export default function Home() {
         </View>
         <Ionicons name="chevron-forward" size={18} color="white" />
       </Pressable>
-      <View style={s.section}>
-        <Text style={s.sectionTitle}>Acesso rápido</Text>
-      </View>
+      <View style={s.section}><Text style={s.sectionTitle}>Acesso rápido</Text></View>
       {quick.map(item => (
         <Pressable key={item.title} onPress={() => router.push(item.path as any)} style={s.card}>
-          <View style={s.icon}>
-            <Ionicons name={item.icon} size={22} color={theme.colors.blue} />
-          </View>
+          <View style={s.icon}><Ionicons name={item.icon} size={22} color={theme.colors.blue} /></View>
           <View style={{ flex: 1 }}>
             <Text style={s.cardTitle}>{item.title}</Text>
             <Text style={s.cardSub}>{item.subtitle}</Text>
