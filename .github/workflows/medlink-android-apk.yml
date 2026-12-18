@@ -27,8 +27,11 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install dependencies
-        run: npm install
+      - name: Generate a clean, deterministic npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Verify clean dependency installation
+        run: npm ci --include=dev
 
       - name: Link or create EAS project under @ziva1s-team
         env:
