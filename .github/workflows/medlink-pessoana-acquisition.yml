@@ -47,6 +47,7 @@ jobs:
           echo "exit_code=$result" >> "$GITHUB_OUTPUT"
           if [ "$result" -eq 0 ]; then
             cp "$RUNNER_TEMP/pessoana-data/acquisition_report.json" "$RUNNER_TEMP/pessoana-audit/"
+            cat "$RUNNER_TEMP/pessoana-data/acquisition_report.json"
           else
             RESULT="$result" python - <<'PY'
           import json
