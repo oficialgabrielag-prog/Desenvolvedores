@@ -152,3 +152,26 @@ This is a small general-language bootstrap corpus, not a medical corpus. It cann
 - Audit artifact: `medlink-pessoana-audit`, 3-day retention. It contains only the report and logs; no corpus text or source metadata was uploaded.
 - Decision: **successful bounded acquisition, but not approved**. The sample is small and historical; zero automated flags is not human review. The CC BY-SA 4.0 obligations, underlying-work provenance, personal-data risks and ShareAlike implications remain to be reviewed. `rights_confirmed=false`, `training_allowed=false`; no training has started.
 - Follow-up CI style fixes: `medlink_brain/acquire_pessoana_sample.py` updated to satisfy Ruff; verification run pending.
+
+
+## Additional Portuguese corpus source review — 18 December 2026
+
+### Aurora-PT — not approved for MEDLINK use
+- Dataset card reports approximately 855 GB of uncompressed Portuguese text and 331 billion GPT-2 tokens, in PT-BR and PT-PT.
+- License is CC BY-NC-SA 4.0; the publisher explicitly states that commercial product development/use is not permitted. This is not suitable for MEDLINK deployment without a separate, valid non-commercial use assessment and rights review.
+- The dataset aggregates nine upstream corpora and states that users remain responsible for ensuring their use complies with applicable rights and licenses. Its large size is also far beyond current infrastructure.
+- Source: https://huggingface.co/datasets/Itau-Unibanco/Aurora-PT
+
+### Corpus do Português — Angola-relevant, access restricted
+- The web corpus reports coverage for Angola, Brazil, Portugal and Mozambique, including approximately 38.6 million words from Angola.
+- The available library description says access is primarily intended for research and subject to its access terms. No training permission has been established for MEDLINK.
+- Decision: do not acquire or train until the corpus provider confirms explicit model-training rights and access conditions.
+- Sources: https://www.corpusdoportugues.org/web-dial/help/texts.asp and the University of Virginia Library description.
+
+### Mozilla Common Voice Portuguese — not a text pretraining source
+- The Portuguese speech dataset is intended for speech/ASR workflows, not general next-token text pretraining. The surfaced Mozilla Data Collective listing for the cited release is now marked removed, and its datasheet says re-hosting/re-sharing is forbidden.
+- Decision: do not use it in the MEDLINK Brain text corpus. Revisit only if a speech-recognition or speech-interface project is scoped and the current official release terms are verified.
+- Source: https://mozilladatacollective.com/datasets/cmu5wui2w00e8nq07idithpm6
+
+### Current decision
+Pessoana remains the only successfully sampled candidate in this workstream, but its 100-row sample is only 20,895 bytes and cannot train the model meaningfully. Its CC BY-SA 4.0 obligations and source-level provenance remain pending human/legal review. The Tatoeba CC0 Portuguese sample remains too small (16 unique unflagged sentences). **No corpus is approved for training.**
