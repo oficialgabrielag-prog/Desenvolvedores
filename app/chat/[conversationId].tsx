@@ -58,6 +58,7 @@ export default function PrivatePatientChat() {
     if (error || !data) return Alert.alert('Mensagem não enviada', 'Verifique a ligação e tente novamente.');
     setMessages(current => [...current, data as Message]);
     setDraft('');
+    void supabase.functions.invoke('medlink-notify-event', { body: { action: 'chat_message', conversation_id: conversationId, message_id: data.id } });
   }
 
   return (
