@@ -115,6 +115,8 @@ Deno.serve(async(req:Request)=>{
   ]);
   if(baseError)return json({error:'Não foi possível carregar o painel de administração.'},500);
   const {data:activeRows}=await admin.from('medlink_user_subscriptions').select('id,user_id,payment_request_id,status,starts_at,ends_at,plan:medlink_subscription_plans(name,code)').eq('status','active').gt('ends_at',new Date().toISOString()).order('ends_at',{ascending:true}).limit(100);
+  const {data:reports,error:reportsError}=await admin.from('health_feed_reports').select('id,post_id,reporter_id,reason,status,created_at,post:health_feed_posts!health_feed_reports_post_id_fkey(content,author_id)').eq('status','pending').order('created_at',{ascending:true}).limit(100);
+  if(reportsError){console.error('[medlink-admin][dashboard] reports query failed',reportsError);return json({error:'Não foi possível carregar as denúncias do Feed: '+reportsError.message},500);}
   const ids=[...(payments??[]).map((p:{user_id:string})=>p.user_id),...(activeRows??[]).map((p:{user_id:string})=>p.user_id),...(reports??[]).flatMap((r:any)=>[r.reporter_id,r.post?.author_id].filter(Boolean))];
   const {data:profiles}=ids.length?await admin.from('profiles').select('id,full_name,phone').in('id',ids):{data:[]};
   const profileMap=new Map((profiles??[]).map((p:{id:string;full_name:string;phone:string|null})=>[p.id,p]));
