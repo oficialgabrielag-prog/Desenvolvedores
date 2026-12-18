@@ -1,0 +1,54 @@
+name: MEDLINK EAS Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: medlink-eas-preview
+  cancel-in-progress: false
+
+jobs:
+  configure-and-build:
+    name: Link MEDLINK to konectaonline and build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout MEDLINK
+        uses: actions/checkout@v4
+        with:
+          ref: medlink-native-app
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --include=dev
+
+      - name: Link or create EAS project under konectaonline
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@latest init --account konectaonline --non-interactive
+
+      - name: Save EAS project ID to repository
+        run: |
+          if ! git diff --quiet -- app.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app.json
+            git commit -m "Link MEDLINK to konectaonline EAS project"
+            git push origin HEAD:medlink-native-app
+          else
+            echo "EAS project ID already configured."
+          fi
+
+      - name: Build Android preview APK with EAS
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli@latest build --platform android --profile preview --non-interactive
