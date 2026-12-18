@@ -19,6 +19,7 @@ export default function Home() {
     { icon: 'sparkles-outline', title: 'MEDLINK AI', subtitle: 'Laboratório experimental de inteligência artificial', path: '/(tabs)/ai' },
     { icon: 'medkit-outline', title: 'Unidades de saúde', subtitle: 'Consultar hospitais e clínicas', path: '/(tabs)/services' },
     { icon: 'calendar-outline', title: 'Consultas', subtitle: 'Solicitar e acompanhar pedidos', path: '/(tabs)/appointments' },
+    { icon: 'chatbubbles-outline', title: 'Mensagens', subtitle: 'Conversas privadas com profissionais e pacientes', path: '/(tabs)/messages' },
     { icon: 'card-outline', title: 'Planos e pagamentos', subtitle: 'Subscrições e activação manual', path: '/(tabs)/plans' },
     { icon: 'clipboard-outline', title: 'Painel do profissional', subtitle: 'Gerir pedidos de consulta (perfis verificados)', path: '/(tabs)/provider-appointments' },
   ] as const;
