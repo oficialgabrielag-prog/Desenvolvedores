@@ -37,13 +37,14 @@ export default function PrivatePatientChat() {
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    if (!supabase || !conversationId) return;
-    const channel = supabase.channel('private-chat-' + conversationId)
+    const client = supabase;
+    if (!client || !conversationId) return;
+    const channel = client.channel('private-chat-' + conversationId)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'health_private_messages', filter: 'conversation_id=eq.' + conversationId }, payload => {
         const incoming = payload.new as Message;
         setMessages(current => current.some(item => item.id === incoming.id) ? current : [...current, incoming]);
       }).subscribe();
-    return () => { void supabase.removeChannel(channel); };
+    return () => { void client.removeChannel(channel); };
   }, [conversationId]);
 
   async function send() {
