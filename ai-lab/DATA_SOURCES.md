@@ -168,10 +168,13 @@ This is a small general-language bootstrap corpus, not a medical corpus. It cann
 - Decision: do not acquire or train until the corpus provider confirms explicit model-training rights and access conditions.
 - Sources: https://www.corpusdoportugues.org/web-dial/help/texts.asp and the University of Virginia Library description.
 
-### Mozilla Common Voice Portuguese — not a text pretraining source
-- The Portuguese speech dataset is intended for speech/ASR workflows, not general next-token text pretraining. The surfaced Mozilla Data Collective listing for the cited release is now marked removed, and its datasheet says re-hosting/re-sharing is forbidden.
-- Decision: do not use it in the MEDLINK Brain text corpus. Revisit only if a speech-recognition or speech-interface project is scoped and the current official release terms are verified.
-- Source: https://mozilladatacollective.com/datasets/cmu5wui2w00e8nq07idithpm6
+### Mozilla Common Voice Portuguese — separate ASR track only
+- Current listing surfaced for release 27.0 (17 September 2026) declares CC0-1.0 and reports 198,059 clips / 230.38 hours, derived from 43,840 sentences. The listing reports pt-BR and pt-PT categories; it does not identify an Angola-specific category.
+- The Mozilla documentation states that Common Voice is a speech dataset, that each item contains audio plus transcript, and that language releases are CC0 unless the dataset-specific card says otherwise. Its intended use is speech-recognition/ASR, not general next-token text pretraining.
+- The Portuguese release card also says not to attempt speaker identification and forbids re-hosting/re-sharing. Do not copy the corpus into MEDLINK storage or redistribute it. Any ASR pilot must respect the Data Collective access rules and separately review whether model-training and derived-weight use are permitted.
+- Decision: not eligible for the MEDLINK Brain general-text corpus. Keep as a possible separate ASR research lead only; no audio or transcripts were acquired.
+- Sources: https://mozilladatacollective.com/datasets/cmu5wui2w00e8nq07idithpm6 and https://common-voice.github.io/common-voice-docs/en/datasets/
+
 
 ### Current decision
 Pessoana remains the only successfully sampled candidate in this workstream, but its 100-row sample is only 20,895 bytes and cannot train the model meaningfully. Its CC BY-SA 4.0 obligations and source-level provenance remain pending human/legal review. The Tatoeba CC0 Portuguese sample remains too small (16 unique unflagged sentences). **No corpus is approved for training.**
@@ -225,3 +228,30 @@ CC BY-SA, CC BY-NC, ODC-By, and unknown identifiers are rejected by the code gat
 - **PT-BR SciELO Articles:** not approved as a whole. The dataset publisher notes that individual articles may use CC BY-NC variants; any future use must filter and verify eligible article-level licenses and preserve DOI attribution. No source text was acquired in this screening step.
 
 No new corpus has been approved and no MEDLINK Brain training was started by this change.
+
+
+## Angola and African Portuguese source leads — 18 December 2026
+
+### PALMA — priority candidate for permission request, not approved
+- The PALMA corpora cover contemporary urban varieties of Portuguese spoken in Angola, Mozambique, and São Tomé and Príncipe. The project reports 1,090,280 tokens overall, with each national subcorpus around 320,000–380,000 tokens.
+- The data consist of transcribed speech with sociolinguistic metadata and POS/lemma annotations; access is listed through the CQPweb platform.
+- The registered right holders are the Center of Linguistics at the University of Lisbon (CLUL), including Amália Mendes and Tjerk Hagemeijer. The available registry and paper metadata do not establish a public CC0 or CC BY 4.0 licence for model training.
+- Decision: do not scrape, export, download, or train on PALMA yet. Contact the right holders and obtain written permission that explicitly covers machine-learning pretraining/fine-tuning, processing and storage, evaluation, derivative model weights, commercial/non-commercial use, and redistribution/deployment. Record any limits and attribution obligations before reconsidering the source.
+- Sources: https://www.islrn.org/resources/315-850-357-921-5/ and https://aclanthology.org/2022.lrec-1.539/
+
+### Spoken Portuguese Corpus — useful research lead, not a training corpus
+- The catalogue describes 86 recordings, 8h44m and 153,588 tokens across Portuguese varieties, including five recordings from each of Angola, Cape Verde, Guinea-Bissau, Mozambique and São Tomé and Príncipe.
+- This is a small, historical spoken-language resource (recordings span 1970–2001). The accessible catalogues do not establish a CC0 or CC BY 4.0 model-training licence for MEDLINK.
+- Decision: no acquisition or training until the right holder provides written terms. Even with permission, it is a small auxiliary evaluation/domain resource, not enough to train the MEDLINK Brain.
+- Sources: https://catalog.elra.info/en-us/repository/browse/ELRA-S0345/ and https://www.islrn.org/resources/969-074-010-182-2/
+
+### Data collection fallback — MEDLINK-owned consented corpus
+If suitable public rights cannot be obtained, prepare a future consent-based Angolan Portuguese collection with:
+- clear participant information and consent for recording/transcription and ML training;
+- explicit rights to store, transform, train, evaluate, and deploy model weights;
+- optional separate consent for public redistribution of the original text/audio (not assumed from training consent);
+- data minimization, pseudonymization, withdrawal rules, and restricted access;
+- contributor attribution choice and documented licence grant;
+- a separate review process for clinical conversations, which must not be collected as ordinary language data.
+
+No participant data should be collected in this phase. No licence or corpus approval is implied by this plan.
