@@ -32,7 +32,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="health-passport" options={{ href: null }} />
       <Tabs.Screen name="emergency-settings" options={{ href: null }} />
       <Tabs.Screen name="provider-appointments" options={{ href: null }} />
-      <Tabs.Screen name="admin" options={{ href: null }} />\n      <Tabs.Screen name="plans" options={{ href: null }} />
+      <Tabs.Screen name="admin" options={{ href: null }} />
+      <Tabs.Screen name="plans" options={{ href: null }} />
     </Tabs>
   );
 }
