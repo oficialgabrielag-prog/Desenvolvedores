@@ -13,9 +13,10 @@ import json
 import re
 import tarfile
 import urllib.request
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import BinaryIO, Iterator
+from typing import BinaryIO
 
 SOURCE_URL = "https://downloads.tatoeba.org/exports/sentences_CC0.tar.bz2"
 LICENSE_URL = "https://creativecommons.org/publicdomain/zero/1.0/"
@@ -24,14 +25,14 @@ SOURCE_PAGE = "https://tatoeba.org/en/downloads"
 # Conservative review flags only. A clean result is NOT proof that a sentence
 # contains no personal or health information; human review remains mandatory.
 REVIEW_PATTERNS = (
-    re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I),
-    re.compile(r"\b(?:https?://|www\.)\S+", re.I),
+    re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE),
+    re.compile(r"\b(?:https?://|www\.)\S+", re.IGNORECASE),
     re.compile(r"\b(?:\+?\d[\d .()/-]{7,}\d)\b"),
     re.compile(
         r"\b(?:diagn[oó]stico|doen[cç]a|sintoma|s[ií]ndrome|"
         r"medica[cç][aã]o|tratamento|hospital|cl[ií]nica|"
         r"diabetes|hiv|sida|c[aâ]ncer|gravidez)\b",
-        re.I,
+        re.IGNORECASE,
     ),
 )
 
@@ -47,32 +48,32 @@ def sha256_file(path: Path) -> str:
 def _open_records(archive_path: Path) -> Iterator[tuple[str, str]]:
     """Yield decoded lines from the CC0 export; support tar.bz2 or bzip2 TSV."""
     try:
-        archive = tarfile.open(archive_path, mode="r:bz2")
+        with tarfile.open(archive_path, mode="r:bz2") as archive:
+            members = [
+                member for member in archive.getmembers()
+                if member.isfile() and (
+                    "sentence" in Path(member.name).name.lower()
+                    or Path(member.name).suffix.lower() in {".csv", ".tsv", ".txt"}
+                )
+            ]
+            if len(members) != 1:
+                raise ValueError(
+                    "Expected exactly one sentence data file in the CC0 archive; "
+                    f"found {len(members)}"
+                )
+            extracted: BinaryIO | None = archive.extractfile(members[0])
+            if extracted is None:
+                raise ValueError("Could not read the sentence data member")
+            with extracted:
+                for raw_line in extracted:
+                    yield (
+                        raw_line.decode("utf-8", errors="strict").rstrip("\r\n"),
+                        members[0].name,
+                    )
     except tarfile.ReadError:
         with bz2.open(archive_path, mode="rt", encoding="utf-8", errors="strict") as stream:
             for line in stream:
                 yield line.rstrip("\r\n"), "compressed-text"
-        return
-
-    with archive:
-        members = [
-            member for member in archive.getmembers()
-            if member.isfile() and (
-                "sentence" in Path(member.name).name.lower()
-                or Path(member.name).suffix.lower() in {".csv", ".tsv", ".txt"}
-            )
-        ]
-        if len(members) != 1:
-            raise ValueError(
-                "Expected exactly one sentence data file in the CC0 archive; "
-                f"found {len(members)}"
-            )
-        extracted: BinaryIO | None = archive.extractfile(members[0])
-        if extracted is None:
-            raise ValueError("Could not read the sentence data member")
-        with extracted:
-            for raw_line in extracted:
-                yield raw_line.decode("utf-8", errors="strict").rstrip("\r\n"), members[0].name
 
 
 def acquire(output_dir: Path, archive_path: Path | None = None) -> dict:
