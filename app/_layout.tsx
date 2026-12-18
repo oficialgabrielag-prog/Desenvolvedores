@@ -20,6 +20,7 @@ Notifications.setNotificationHandler({
 
 const NOTIFICATION_ROUTES = new Set([
   '/(tabs)/appointments',
+  '/(tabs)/feed',
   '/(tabs)/emergency-settings',
   '/(tabs)/ai',
   '/(tabs)/services',
@@ -73,6 +74,10 @@ export default function RootLayout() {
     if (!navigationState?.key) return;
 
     const openNotification = (data: Record<string, unknown> | undefined) => {
+      if (data?.type === 'chat_message' && typeof data.conversation_id === 'string') {
+        router.push({ pathname: '/chat/[conversationId]', params: { conversationId: data.conversation_id } } as never);
+        return;
+      }
       const target = getNotificationRoute(data);
       if (target) router.replace(target as never);
     };
