@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { registerGlobals } from '@livekit/react-native';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useRootNavigationState } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
@@ -18,8 +18,25 @@ Notifications.setNotificationHandler({
   }),
 });
 
+const NOTIFICATION_ROUTES = new Set([
+  '/(tabs)/appointments',
+  '/(tabs)/emergency-settings',
+  '/(tabs)/ai',
+  '/(tabs)/services',
+  '/(tabs)/profile',
+]);
+
+function getNotificationRoute(data: Record<string, unknown> | undefined): string | null {
+  const target = data?.url;
+  if (typeof target === 'string' && NOTIFICATION_ROUTES.has(target)) return target;
+  if (data?.type === 'appointment_status') return '/(tabs)/appointments';
+  if (data?.type === 'test') return '/(tabs)/emergency-settings';
+  return null;
+}
 
 export default function RootLayout() {
+  const navigationState = useRootNavigationState();
+
   useEffect(() => {
     if (!supabase) return;
 
@@ -38,26 +55,34 @@ export default function RootLayout() {
       }
     });
 
-    const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
-      const target = response.notification.request.content.data?.url;
-      if (typeof target === 'string' && target.startsWith('/(tabs)/')) {
-        router.push(target as never);
-      }
-    });
-
-    const lastResponse = Notifications.getLastNotificationResponse();
-    const initialTarget = lastResponse?.notification.request.content.data?.url;
-    if (typeof initialTarget === 'string' && initialTarget.startsWith('/(tabs)/')) {
-      router.push(initialTarget as never);
-      Notifications.clearLastNotificationResponse();
-    }
-
     return () => {
       mounted = false;
       authListener.subscription.unsubscribe();
-      responseListener.remove();
     };
   }, []);
+
+  useEffect(() => {
+    // Wait until Expo Router has mounted its navigation tree. This is important
+    // when the app is opened from a push notification while it was terminated.
+    if (!navigationState?.key) return;
+
+    const openNotification = (data: Record<string, unknown> | undefined) => {
+      const target = getNotificationRoute(data);
+      if (target) router.replace(target as never);
+    };
+
+    const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
+      openNotification(response.notification.request.content.data as Record<string, unknown> | undefined);
+    });
+
+    const lastResponse = Notifications.getLastNotificationResponse();
+    if (lastResponse) {
+      openNotification(lastResponse.notification.request.content.data as Record<string, unknown> | undefined);
+      void Notifications.clearLastNotificationResponseAsync();
+    }
+
+    return () => responseListener.remove();
+  }, [navigationState?.key]);
 
   return (
     <>
