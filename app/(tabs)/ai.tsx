@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Linking,
   KeyboardAvoidingView,
   PermissionsAndroid,
   Platform,
@@ -45,6 +46,7 @@ export default function MedlinkBrainScreen() {
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const [cameraConsent, setCameraConsent] = useState(false);
+  const [permissionSettings, setPermissionSettings] = useState(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const roomRef = useRef<Room | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -90,6 +92,7 @@ export default function MedlinkBrainScreen() {
   async function requestMicrophonePermission() {
     if (Platform.OS !== 'android') return true;
     const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
+    if (result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN || result === PermissionsAndroid.RESULTS.DENIED) setPermissionSettings(true);
     return result === PermissionsAndroid.RESULTS.GRANTED;
   }
 
@@ -283,6 +286,7 @@ export default function MedlinkBrainScreen() {
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
+        setPermissionSettings(true);
         setError('A permissão da câmara foi recusada. Active-a nas definições do Android para capturar uma imagem.');
         return;
       }
@@ -374,7 +378,10 @@ export default function MedlinkBrainScreen() {
       {!!error && (
         <View style={s.errorBox}>
           <Ionicons name="alert-circle-outline" size={18} color={theme.colors.danger} />
-          <Text style={s.errorText}>{error}</Text>
+          <View style={{flex:1}}>
+            <Text style={s.errorText}>{error}</Text>
+            {permissionSettings && <Pressable onPress={()=>void Linking.openSettings()} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Abrir permissões da aplicação</Text></Pressable>}
+          </View>
         </View>
       )}
 
