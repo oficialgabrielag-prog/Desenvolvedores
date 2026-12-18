@@ -83,7 +83,7 @@ export default function PlansScreen(){
   </View>
   <ScrollView contentContainerStyle={s.content}>
    <View style={s.notice}><Ionicons name="shield-checkmark" size={20} color={theme.colors.blue}/><Text style={s.noticeText}>Pagamentos manuais e activação segura. O plano só é activado depois de o administrador confirmar o recebimento.</Text></View>
-   {activeSubscription&&<View style={s.active}><Text style={s.activeTitle}>PLANO ACTIVO</Text><Text style={s.activeName}>{activeSubscription.plan?.name??'Subscrição MEDLINK'}</Text><Text style={s.muted}>Válido até {new Date(activeSubscription.ends_at).toLocaleDateString('pt-AO')}</Text></View>}
+   {activeSubscription&&<View style={s.active}><Text style={s.activeTitle}>PLANO ACTIVO</Text><Text style={s.activeName}>{activeSubscription.plan?.name??'Subscrição MEDLINK'}</Text><Text style={s.muted}>Válido até {new Date(activeSubscription.ends_at).toLocaleDateString('pt-AO')}</Text><Text style={s.activeTools}>FERRAMENTAS INCLUÍDAS</Text>{(activeSubscription.plan?.features??[]).map((feature,i)=><View key={i} style={s.feature}><Ionicons name="checkmark-circle" size={14} color={theme.colors.success}/><Text style={s.featureText}>{feature}</Text></View>)}</View>}
    <Text style={s.section}>ESCOLHA O SEU PLANO</Text>
    {plans.map(p=><Pressable key={p.id} onPress={()=>setSelected(p)} style={[s.plan,selected?.id===p.id&&s.planSelected]}>
     <View style={s.planHead}><View style={{flex:1}}><Text style={s.planName}>{p.name}</Text><Text style={s.planDesc}>{p.description}</Text></View><View style={s.price}><Text style={s.priceValue}>{money(p.price_aoa)}</Text><Text style={s.pricePeriod}>/{p.duration_days} dias</Text></View></View>
@@ -120,7 +120,7 @@ const s=StyleSheet.create({
  page:{flex:1,backgroundColor:theme.colors.background,paddingTop:20},header:{flexDirection:'row',alignItems:'center',gap:13,paddingHorizontal:19,paddingBottom:15,borderBottomWidth:1,borderColor:theme.colors.border},
  title:{fontSize:21,fontWeight:'900',color:theme.colors.navy},sub:{fontSize:10,color:theme.colors.muted,marginTop:3},content:{padding:17,paddingBottom:40},
  notice:{flexDirection:'row',gap:10,backgroundColor:'#EAF3FC',padding:13,borderRadius:13,alignItems:'center'},noticeText:{flex:1,fontSize:11,lineHeight:16,color:theme.colors.text},
- active:{backgroundColor:'#EAF7F1',padding:15,borderRadius:14,marginTop:13},activeTitle:{fontSize:9,fontWeight:'900',color:'#26785B'},activeName:{fontSize:16,fontWeight:'900',color:theme.colors.navy,marginTop:5},
+ active:{backgroundColor:'#EAF7F1',padding:15,borderRadius:14,marginTop:13},activeTitle:{fontSize:9,fontWeight:'900',color:'#26785B'},activeTools:{fontSize:9,fontWeight:'900',color:'#26785B',marginTop:12,marginBottom:2},activeName:{fontSize:16,fontWeight:'900',color:theme.colors.navy,marginTop:5},
  section:{fontSize:10,fontWeight:'900',letterSpacing:1.1,color:'#8A9AAC',marginTop:22,marginBottom:10},
  plan:{backgroundColor:'white',borderWidth:1,borderColor:theme.colors.border,borderRadius:16,padding:15,marginBottom:10},planSelected:{borderColor:theme.colors.blue,borderWidth:2},
  planHead:{flexDirection:'row',gap:8,alignItems:'flex-start'},planName:{fontSize:15,fontWeight:'900',color:theme.colors.navy},planDesc:{fontSize:10,color:theme.colors.muted,marginTop:4},price:{alignItems:'flex-end'},priceValue:{fontSize:15,fontWeight:'900',color:theme.colors.blue},pricePeriod:{fontSize:9,color:theme.colors.muted},
