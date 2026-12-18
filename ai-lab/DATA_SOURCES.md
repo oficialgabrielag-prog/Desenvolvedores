@@ -290,3 +290,39 @@ No participant data should be collected in this phase. No licence or corpus appr
 - LINGUA PATRIA is the only new lead worth contacting because its card identifies a named rights holder and declares a specific CC BY 4.0 open subset. Its size and subject matter make it auxiliary, not a core MEDLINK Brain corpus.
 - ClassiCC-PT and semfence/ptbr-sentences remain blocked for the reasons above.
 - The training allowlist and manifest gate are unchanged. No corpus is newly approved, and no training was started.
+
+
+## Medical-language corpus screening — 18 December 2026
+
+### PubMed Central Open Access Subset / Common Pile PubMed — conditional candidate, not approved
+- Official PMC Open Access Subset: https://pmc.ncbi.nlm.nih.gov/tools/openftlist/
+- Dataset mirror/index: https://huggingface.co/datasets/common-pile/pubmed
+- The Common Pile PubMed card reports 4,068,867 documents (158.9 GB) and per-document license metadata. It includes CC BY, CC0 and CC BY-SA sources. The card itself warns that license metadata can be inaccurate or "laundered"; therefore the aggregate is not approved as a whole.
+- Candidate filtering must retain only documents whose individual article record and full-text license statement independently confirm CC0-1.0 or CC-BY-4.0. Reject CC BY-SA, CC BY-NC, custom, missing, conflicting or unverifiable licenses. Preserve PMCID/DOI, publisher, article title, authors, license URL, revision/date and attribution for each item.
+- NCBI states that license terms vary by article and that bulk retrieval must use only PMC Cloud Service, PMC OAI-PMH, E-Utilities or BioC; scraping article pages is prohibited. NCBI does not own the article copyright and users are responsible for checking each rights holder's terms.
+- The Common Pile card explicitly cautions that incorrect license metadata can occur. A card-level label or metadata field alone is not sufficient evidence.
+- Decision: **conditional research lead only**. No bulk download, no corpus import, and no training performed. First build an auditable per-article allowlist and validate a tiny sample against the official PMC license statements.
+
+### Texto Clínico Brasileiro (LABDAPS) — mixed-source dataset, not approved as a whole
+- Dataset: https://huggingface.co/datasets/LABDAPS/texto-clinico-brasileiro
+- The dataset card declares several different source licenses and documents provenance by record. Its components include MedPT (no source license declared), ChatBulario (CC BY 4.0), LusoClin (CC BY-SA 4.0), and MultiClinSum Portuguese (CC BY 4.0, translated from English), among others.
+- Do not ingest the aggregate or trust its top-level license tags as a single grant. A future isolated extraction may consider only records whose source is explicitly identified as CC BY 4.0 or CC0, after confirming the original source license, the rights for translations/derivatives, attribution and any applicable dataset terms. Exclude MedPT, LusoClin, and all rows with missing, conflicting or non-allowlisted rights.
+- The card's own note says the dataset has no single license and that the LusoClin-derived annotation rows retain ShareAlike obligations. It is Brazilian/European Portuguese, not Angolan Portuguese. Clinical notes and QA require clinical review before use in safety evaluation.
+- Decision: **do not acquire or train on the aggregate**. Keep as a candidate for narrowly filtered, source-level review only.
+
+### Open-Patients — rejected under current MEDLINK license policy
+- Dataset: https://huggingface.co/datasets/ncbi/Open-Patients
+- Its published license is CC BY-SA 4.0 and its own license file explains that it aggregates sources with different rights, including PMC-Patients under CC BY-SA and TREC sources whose licenses are not specified in the card.
+- Decision: **blocked**. Do not use under the current CC0/CC BY 4.0-only policy.
+
+### Clinical safety and privacy gate
+- Openly readable clinical text is not automatically suitable for model training. Before any future acquisition, verify the source license, source-level rights, personal-data status, consent/ethics conditions, de-identification quality, provenance, and whether model training and derivative weights are permitted.
+- Do not use identifiable patient records, private clinical notes, or credentialed/restricted datasets without the required authorization, ethics review, and data-use agreement.
+- Research corpora and synthetic notes are not clinical ground truth. Any MEDLINK clinical feature must be evaluated separately by qualified clinicians against defined tasks and safety criteria.
+
+### Updated disposition
+- No medical corpus was downloaded or added to GitHub in this review.
+- PMC is a conditional route for a carefully audited CC0/CC BY article subset, not a blanket license for the whole archive.
+- The LABDAPS Portuguese clinical dataset is mixed-license and may only be reconsidered at record/source level; it is not approved as a whole.
+- Open-Patients is blocked by the current license policy.
+- The training manifest gate remains unchanged. No source was newly approved and no training was started.
