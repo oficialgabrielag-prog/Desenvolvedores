@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator,
+  Alert,
+  Image,
   KeyboardAvoidingView,
   PermissionsAndroid,
   Platform,
@@ -15,6 +17,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { AudioSession } from '@livekit/react-native';
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { supabase } from '@/lib/supabase';
@@ -40,6 +43,8 @@ export default function MedlinkBrainScreen() {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const [cameraConsent, setCameraConsent] = useState(false);
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const roomRef = useRef<Room | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const audioActiveRef = useRef(false);
@@ -224,6 +229,35 @@ export default function MedlinkBrainScreen() {
     }
   }
 
+  async function captureHealthImage() {
+    if (!cameraConsent) {
+      Alert.alert(
+        'Consentimento para usar a câmara',
+        'A câmara só será aberta depois da sua autorização. A fotografia ficará apenas nesta pré-visualização até decidir o que fazer. Não será enviada automaticamente.',
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Autorizar câmara', onPress: () => { setCameraConsent(true); void openCamera(); } },
+        ],
+      );
+      return;
+    }
+    await openCamera();
+  }
+
+  async function openCamera() {
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        setError('A permissão da câmara foi recusada. Active-a nas definições do Android para capturar uma imagem.');
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.75 });
+      if (!result.canceled && result.assets?.[0]?.uri) setCapturedImage(result.assets[0].uri);
+    } catch {
+      setError('Não foi possível abrir a câmara. Verifique a permissão e tente novamente.');
+    }
+  }
+
   async function sendMessage() {
     const text = draft.trim();
     if (!text || sending || connecting) return;
@@ -279,6 +313,20 @@ export default function MedlinkBrainScreen() {
         </Pressable>
       </View>
 
+      <Pressable onPress={() => void captureHealthImage()} style={s.cameraAction} accessibilityRole="button">
+        <Ionicons name="camera-outline" size={24} color={theme.colors.blue} />
+        <View style={{flex:1}}>
+          <Text style={s.cameraTitle}>Análise visual opcional</Text>
+          <Text style={s.cameraSub}>Autorize a câmara para capturar uma imagem. Nada é enviado sem uma acção sua.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color="#91A0B1" />
+      </Pressable>
+      {capturedImage && <View style={s.previewCard}>
+        <Image source={{uri:capturedImage}} style={s.previewImage} resizeMode="contain" />
+        <Text style={s.previewTitle}>Pré-visualização da imagem</Text>
+        <Text style={s.previewSub}>A análise automática ainda não está ligada a um motor visual clínico. Não use esta imagem para diagnóstico.</Text>
+        <Pressable onPress={()=>setCapturedImage(null)} style={s.removeImage}><Ionicons name="trash-outline" size={17} color={theme.colors.danger}/><Text style={s.removeImageText}>Remover imagem</Text></Pressable>
+      </View>}
       <View style={s.notice}>
         <Ionicons name="shield-checkmark-outline" size={19} color="#93610A" />
         <Text style={s.noticeText}>
@@ -370,6 +418,15 @@ const s = StyleSheet.create({
   online: { backgroundColor: '#159B65' },
   offline: { backgroundColor: '#8A9AAE' },
   status: { fontSize: 11, color: '#687B91', fontWeight: '700' },
+  cameraAction: { flexDirection:'row', alignItems:'center', gap:11, backgroundColor:'white', borderWidth:1, borderColor:'#DCE8F3', borderRadius:14, padding:12, marginBottom:10 },
+  cameraTitle: { fontSize:13, fontWeight:'900', color:theme.colors.navy },
+  cameraSub: { fontSize:10, lineHeight:15, color:'#687B91', marginTop:3 },
+  previewCard: { backgroundColor:'white', borderWidth:1, borderColor:'#DCE8F3', borderRadius:14, padding:10, marginBottom:10 },
+  previewImage: { width:'100%', height:180, borderRadius:10, backgroundColor:'#EEF3F8' },
+  previewTitle: { fontSize:12, fontWeight:'900', color:theme.colors.navy, marginTop:8 },
+  previewSub: { fontSize:10, lineHeight:15, color:'#687B91', marginTop:3 },
+  removeImage: { flexDirection:'row', alignItems:'center', gap:6, alignSelf:'flex-end', padding:8 },
+  removeImageText: { color:theme.colors.danger, fontSize:11, fontWeight:'800' },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#F0F6FC', borderColor: '#DCE8F3', borderWidth: 1, borderRadius: 13, padding: 12, marginBottom: 10 },
   noticeText: { flex: 1, fontSize: 11, lineHeight: 17, color: '#52677D' },
   errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FFF3F2', borderWidth: 1, borderColor: '#F4D8D5', borderRadius: 12, padding: 11, marginBottom: 10 },
