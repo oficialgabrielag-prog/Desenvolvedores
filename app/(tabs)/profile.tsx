@@ -22,7 +22,8 @@ export default function Profile() {
   const [editPhone, setEditPhone] = useState('');
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);\n  const [isAdmin, setIsAdmin] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const loadProfile = useCallback(async () => {
     if (!supabase) {
@@ -36,7 +37,9 @@ export default function Profile() {
       return;
     }
 
-    setEmail(user.email ?? '');\n    const { data: adminAccess } = await supabase.functions.invoke('medlink-admin', { body: { action: 'whoami' } });\n    setIsAdmin(adminAccess?.isAdmin === true);
+    setEmail(user.email ?? '');
+    const { data: adminAccess } = await supabase.functions.invoke('medlink-admin', { body: { action: 'whoami' } });
+    setIsAdmin(adminAccess?.isAdmin === true);
     const { data: profile, error } = await supabase
       .from('profiles')
       .select('full_name,phone')
