@@ -20,6 +20,8 @@ Notifications.setNotificationHandler({
 
 const NOTIFICATION_ROUTES = new Set([
   '/(tabs)/appointments',
+  '/(tabs)/notifications',
+  '/(tabs)/people',
   '/(tabs)/feed',
   '/(tabs)/emergency-settings',
   '/(tabs)/ai',
@@ -35,6 +37,7 @@ function getNotificationRoute(data: Record<string, unknown> | undefined): string
   const target = data?.url;
   if (typeof target === 'string' && NOTIFICATION_ROUTES.has(target)) return target;
   if (data?.type === 'appointment_status' || data?.type === 'appointment_created' || data?.type === 'appointment_confirmed' || data?.type === 'appointment_rejected') return '/(tabs)/appointments';
+  if (data?.type === 'friend_request' || data?.type === 'friend_response') return '/(tabs)/people';
   if (data?.type === 'health_record' || data?.type === 'health_passport') return '/(tabs)/health-passport';
   if (data?.type === 'provider_appointment') return '/(tabs)/provider-appointments';
   if (data?.type === 'professional_verified' || data?.type === 'facility_verified') return '/(tabs)/profile';
