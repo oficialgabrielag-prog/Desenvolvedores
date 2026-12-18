@@ -8,12 +8,20 @@ from datetime import date, datetime
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
+_ALLOWED_TRAINING_LICENSES = {"CC0-1.0", "CC-BY-4.0"}
+
+
 _REQUIRED_FIELDS = {
     "dataset_id",
     "source_name",
     "source_url",
     "license_name",
     "license_url",
+    "license_spdx",
+    "source_level_rights_verified",
+    "training_use_permitted",
+    "training_permission_evidence_url",
+    "attribution_statement",
     "acquired_at",
     "languages",
     "file",
@@ -70,6 +78,10 @@ def validate_manifest(manifest_path: str | Path) -> tuple[dict, Path]:
 
     _https_url(manifest["source_url"], "source_url")
     _https_url(manifest["license_url"], "license_url")
+    _https_url(
+        manifest["training_permission_evidence_url"],
+        "training_permission_evidence_url",
+    )
     try:
         date.fromisoformat(manifest["acquired_at"])
     except (TypeError, ValueError) as exc:
@@ -84,6 +96,22 @@ def validate_manifest(manifest_path: str | Path) -> tuple[dict, Path]:
 
     if manifest["rights_confirmed"] is not True:
         raise ValueError("training blocked: dataset usage rights are not confirmed")
+
+    license_spdx = manifest["license_spdx"]
+    if not isinstance(license_spdx, str) or license_spdx not in _ALLOWED_TRAINING_LICENSES:
+        raise ValueError(
+            "training blocked: license_spdx must be CC0-1.0 or CC-BY-4.0; "
+            "ShareAlike, NonCommercial, and unknown licenses are not permitted"
+        )
+    if manifest["source_level_rights_verified"] is not True:
+        raise ValueError("training blocked: underlying source-level rights are not verified")
+    if manifest["training_use_permitted"] is not True:
+        raise ValueError("training blocked: explicit model-training permission is not verified")
+    attribution = manifest["attribution_statement"]
+    if not isinstance(attribution, str):
+        raise TypeError("attribution_statement must be a string")
+    if license_spdx == "CC-BY-4.0" and not attribution.strip():
+        raise ValueError("training blocked: CC-BY-4.0 requires a complete attribution_statement")
     if manifest["personal_data"] is not False:
         raise ValueError("training blocked: personal_data must be explicitly false")
     if manifest["health_data"] is not False:
