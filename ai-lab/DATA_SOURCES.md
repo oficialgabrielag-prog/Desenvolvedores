@@ -175,3 +175,25 @@ This is a small general-language bootstrap corpus, not a medical corpus. It cann
 
 ### Current decision
 Pessoana remains the only successfully sampled candidate in this workstream, but its 100-row sample is only 20,895 bytes and cannot train the model meaningfully. Its CC BY-SA 4.0 obligations and source-level provenance remain pending human/legal review. The Tatoeba CC0 Portuguese sample remains too small (16 unique unflagged sentences). **No corpus is approved for training.**
+
+
+## Strict CC0 / CC BY candidate screening — 18 December 2026
+
+Policy applied: only CC0 or Creative Commons Attribution (CC BY) sources with an explicit, defensible basis for model-training use may advance. A repository-level license badge is not sufficient when a dataset aggregates documents from upstream sources with different rights. ODC-By is not treated as CC BY for this project.
+
+### Candidates requiring source-level review
+
+- **LegalPT (eduagarcia/LegalPT)** — its dataset card declares CC BY 4.0 and a text-generation task, and describes six component corpora. The collection includes Brazilian and European legal material, parliamentary transcripts and court decisions. Before any acquisition, inspect the license and provenance of each component, confirm that the CC BY declaration covers the actual text rather than only packaging, and assess personal-data exposure in published decisions. Brazilian legal-domain text is not a substitute for contemporary Angolan Portuguese. Source: https://huggingface.co/datasets/eduagarcia/LegalPT
+- **PT-BR Academic Corpus (dataseek/ptbr-academic)** — its listing declares CC BY 4.0 and describes a pretraining corpus built from CAPES theses and SciELO abstracts/books. This is a possible academic-domain candidate, not an approved corpus. Verify the rights of the underlying theses and individual SciELO works, attribution requirements, redistribution terms, and privacy risks before sampling. It is Brazilian Portuguese, not Angolan Portuguese. Source: https://huggingface.co/datasets/dataseek/ptbr-academic
+- **PT-BR SciELO Articles (dataseek/ptbr-scielo)** — the dataset card declares CC BY 4.0 and a pretraining purpose. Individual articles may carry their own article-level license and attribution conditions; verify the actual records and source rights before acquisition. Scientific content also requires screening for personal and sensitive health information. Source: https://huggingface.co/datasets/dataseek/ptbr-scielo
+
+### Excluded from the strict policy
+
+- **Corpus PT-BR v1** — declares ODC-By 1.0, not CC0 or CC BY. It is also a mixed real/synthetic compilation whose synthetic subset may carry upstream model-output terms. Not selected under the approved policy. Source: https://huggingface.co/datasets/BrunoN-Dev/corpus-ptbr-v1
+- **Carolina** — its documentation describes multiple document-level licenses and a CC BY-NC-SA 4.0 corpus header. Not eligible as a whole-corpus source. Source: https://corpuscarolina.ime.usp.br/en/docs
+- **GigaVerbo-Text-Filter** — its own source list combines OSCAR CC0, Legal Portuguese CC BY 4.0, and other non-compatible licenses. A mixed-source aggregate cannot be approved as a whole without isolating and verifying eligible records and upstream rights. Source: https://hugg.ing/datasets/TucanoBR/GigaVerbo-Text-Filter
+- **Corpus do Português** — includes Angola-relevant material, but the surfaced access terms are research-oriented and no explicit MEDLINK model-training permission has been established. Do not acquire until the provider confirms the rights in writing.
+
+### Decision and next gate
+
+No new corpus was acquired or approved in this screening. The LegalPT and PT-BR academic/SciELO collections are leads for source-level rights review only; their dataset-card license labels do not by themselves authorize every record. No training is permitted. Priority remains finding a source with contemporary Angolan or African Portuguese and explicit CC0/CC BY training rights. Any future bounded sample must remain in quarantine, preserve exact revision and source metadata, apply privacy/health screening, and undergo human review before a manifest can be approved.
