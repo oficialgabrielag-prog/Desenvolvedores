@@ -10,7 +10,7 @@ import { theme } from '@/constants/theme';
 type CallCredentials = { server_url: string; participant_token: string };
 
 export default function PatientCallScreen() {
-  const { conversationId, mode } = useLocalSearchParams<{ conversationId: string; mode?: string }>();
+  const { conversationId, mode, incoming } = useLocalSearchParams<{ conversationId: string; mode?: string; incoming?: string }>();
   const videoMode = mode === 'video';
   const [credentials, setCredentials] = useState<CallCredentials | null>(null);
   const [loading, setLoading] = useState(true);
@@ -31,7 +31,7 @@ export default function PatientCallScreen() {
         }
         await AudioSession.startAudioSession();
         const { data, error: invokeError } = await supabase.functions.invoke('medlink-call-token', {
-          body: { conversation_id: conversationId, mode: videoMode ? 'video' : 'voice' },
+          body: { conversation_id: conversationId, mode: videoMode ? 'video' : 'voice', notify_recipient: incoming !== 'true' },
         });
         if (invokeError || !data?.server_url || !data?.participant_token) throw new Error(data?.error || invokeError?.message || 'Não foi possível iniciar a chamada.');
         if (active) setCredentials({ server_url: data.server_url, participant_token: data.participant_token });
