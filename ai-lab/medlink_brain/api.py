@@ -2,19 +2,32 @@
 
 This is a text-continuation endpoint, not a clinical chatbot.
 """
+import hmac
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
 import torch
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from .generation import generate_text, load_checkpoint
 
 _engine: tuple[Any, Any] | None = None
 _load_error: str | None = None
+
+
+def require_api_token(request: Request) -> None:
+    """Require a server-side bearer token; fail closed if it is not configured."""
+    expected = os.getenv("MEDLINK_API_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(status_code=503, detail="MEDLINK_API_TOKEN is not configured")
+
+    authorization = request.headers.get("Authorization", "")
+    scheme, separator, supplied = authorization.partition(" ")
+    if not separator or scheme.lower() != "bearer" or not hmac.compare_digest(supplied, expected):
+        raise HTTPException(status_code=401, detail="A valid MEDLINK API token is required")
 
 
 @asynccontextmanager
@@ -52,7 +65,7 @@ class CompletionRequest(BaseModel):
     max_new_tokens: int = Field(default=120, ge=1, le=256)
 
 
-@app.get("/health")
+@app.get("/health", dependencies=[Depends(require_api_token)])
 def health() -> dict[str, object]:
     return {
         "service": "medlink-brain-research-api",
@@ -64,7 +77,7 @@ def health() -> dict[str, object]:
     }
 
 
-@app.post("/complete")
+@app.post("/complete", dependencies=[Depends(require_api_token)])
 def complete(request: CompletionRequest) -> dict[str, str | bool]:
     if _engine is None:
         raise HTTPException(
