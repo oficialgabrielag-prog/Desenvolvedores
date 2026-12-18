@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
+import { registerGlobals } from '@livekit/react-native';
 import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
 import { registerPushDevice } from '@/lib/push';
+
+registerGlobals();
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
