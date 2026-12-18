@@ -38,6 +38,7 @@ export default function MedlinkBrainScreen() {
     },
   ]);
   const [connected, setConnected] = useState(false);
+  const [agentConnected, setAgentConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
   const [draft, setDraft] = useState('');
@@ -63,6 +64,29 @@ export default function MedlinkBrainScreen() {
     requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
   };
 
+  async function waitForAgent(room: Room) {
+    if (room.remoteParticipants.size > 0) {
+      setAgentConnected(true);
+      return;
+    }
+    await new Promise<void>((resolve, reject) => {
+      const cleanup = () => {
+        clearTimeout(timeout);
+        room.off(RoomEvent.ParticipantConnected, onParticipant);
+      };
+      const onParticipant = () => {
+        cleanup();
+        setAgentConnected(true);
+        resolve();
+      };
+      const timeout = setTimeout(() => {
+        cleanup();
+        reject(new Error('A sala foi ligada, mas o MEDLINK Brain não entrou. Tente novamente dentro de instantes.'));
+      }, 15000);
+      room.on(RoomEvent.ParticipantConnected, onParticipant);
+    });
+  }
+
   async function requestMicrophonePermission() {
     if (Platform.OS !== 'android') return true;
     const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
@@ -72,6 +96,7 @@ export default function MedlinkBrainScreen() {
   async function ensureSession(withVoice: boolean) {
     if (roomRef.current) {
       if (withVoice && !microphoneEnabled) {
+        await waitForAgent(roomRef.current);
         voiceAllowedRef.current = true;
         const permissionGranted = await requestMicrophonePermission();
         if (!permissionGranted) throw new Error('Permita o acesso ao microfone para conversar por voz. Também pode continuar por texto.');
@@ -153,9 +178,13 @@ export default function MedlinkBrainScreen() {
         }
       });
 
+      room.on(RoomEvent.ParticipantConnected, () => setAgentConnected(true));
+      room.on(RoomEvent.ParticipantDisconnected, () => setAgentConnected(room?.remoteParticipants.size ? true : false));
+
       room.on(RoomEvent.Disconnected, () => {
         voiceAllowedRef.current = false;
         setConnected(false);
+        setAgentConnected(false);
         setMicrophoneEnabled(false);
         roomRef.current = null;
         if (audioActiveRef.current) {
@@ -170,6 +199,7 @@ export default function MedlinkBrainScreen() {
       roomRef.current = room;
       audioActiveRef.current = audioStarted;
       setConnected(true);
+      setAgentConnected(room.remoteParticipants.size > 0);
       setMicrophoneEnabled(withVoice);
       appendMessage({
         id: 'connected-' + Date.now(),
@@ -195,6 +225,7 @@ export default function MedlinkBrainScreen() {
     const room = roomRef.current;
     roomRef.current = null;
     setConnected(false);
+    setAgentConnected(false);
     setMicrophoneEnabled(false);
     voiceAllowedRef.current = false;
     if (room) {
@@ -271,6 +302,7 @@ export default function MedlinkBrainScreen() {
     setError('');
     try {
       const room = await ensureSession(false);
+      await waitForAgent(room);
       await room.localParticipant.sendText(text, { topic: 'lk.chat' });
       setDraft('');
       appendMessage({ id: 'user-' + Date.now(), role: 'user', text });
@@ -287,6 +319,7 @@ export default function MedlinkBrainScreen() {
     return () => {
       const room = roomRef.current;
       roomRef.current = null;
+      setAgentConnected(false);
       voiceAllowedRef.current = false;
       if (room) void room.disconnect();
       if (audioActiveRef.current) void AudioSession.stopAudioSession();
@@ -306,7 +339,7 @@ export default function MedlinkBrainScreen() {
           <Text style={s.title}>MEDLINK Brain</Text>
           <View style={s.statusRow}>
             <View style={[s.dot, connected ? s.online : s.offline]} />
-            <Text style={s.status}>{connecting ? 'A ligar ao MEDLINK Brain…' : connected ? (microphoneEnabled ? 'Ligado · voz e texto' : 'Ligado · texto') : 'Aguardando ligação segura'}</Text>
+            <Text style={s.status}>{connecting ? 'A ligar ao MEDLINK Brain…' : connected ? (agentConnected ? (microphoneEnabled ? 'Brain ligado · voz e texto' : 'Brain ligado · texto') : 'Sala ligada · a aguardar Brain') : 'Aguardando ligação segura'}</Text>
           </View>
         </View>
         <Pressable onPress={() => router.push('/(auth)/language')} style={s.languageButton} accessibilityRole="button" accessibilityLabel="Escolher idioma da IA">
@@ -399,7 +432,7 @@ export default function MedlinkBrainScreen() {
             {sending ? <ActivityIndicator color="white" size="small" /> : <Ionicons name="arrow-up" size={26} color="white" />}
           </Pressable>
         </View>
-        <Text style={s.hint}>{connected ? 'Conversa ligada. Pode enviar texto ou activar a voz.' : 'Pode escrever e enviar sem iniciar uma chamada.'}</Text>
+        <Text style={s.hint}>{connected && !agentConnected ? 'A aguardar que o assistente entre na sala segura…' : connected ? 'MEDLINK Brain disponível. Pode enviar texto ou activar a voz.' : 'Pode escrever e enviar sem iniciar uma chamada.'}</Text>
       </View>
       <Text style={s.footer}>As mensagens desta sessão não são guardadas nesta interface. Evite partilhar dados pessoais identificáveis.</Text>
     </KeyboardAvoidingView>
