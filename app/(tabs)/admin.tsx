@@ -77,9 +77,9 @@ export default function AdminScreen() {
               <Text style={s.meta}>{item.professional_type} · {item.specialty}</Text>
               <Text style={s.meta}>{item.municipality}, {item.province}</Text>
               <Text style={s.meta}>Credencial: {item.credential_type}{item.registration_number ? ' · '+item.registration_number : ''}</Text>
-              <Text style={s.document}>{item.document_storage_path ? 'Documento indicado: '+item.document_storage_path : 'Documento digital não anexado'}</Text>
+              <Text style={s.document}>{item.document_storage_path ? 'Documento indicado: '+item.document_storage_path : 'Documento digital não anexado · aprovação bloqueada'}</Text>
               <View style={s.actions}>
-                <Pressable disabled={!!working} onPress={() => void act(item.professional_id,{action:'review_professional',professional_id:item.professional_id,decision:'approved'},'Profissional aprovado e publicado no directório.')} style={[s.button,s.approve]}><Text style={s.buttonText}>Aprovar</Text></Pressable>
+                <Pressable disabled={!!working || !item.document_storage_path} onPress={() => void act(item.professional_id,{action:'review_professional',professional_id:item.professional_id,decision:'approved'},'Profissional aprovado e publicado no directório.')} style={[s.button,s.approve]}><Text style={s.buttonText}>Aprovar</Text></Pressable>
                 <Pressable disabled={!!working} onPress={() => Alert.alert('Rejeitar pedido','Confirmar rejeição desta candidatura?', [{text:'Cancelar',style:'cancel'},{text:'Rejeitar',style:'destructive',onPress:()=>void act(item.professional_id,{action:'review_professional',professional_id:item.professional_id,decision:'rejected'},'Candidatura rejeitada.')}])} style={[s.button,s.reject]}><Text style={s.buttonText}>Rejeitar</Text></Pressable>
               </View>
             </View>

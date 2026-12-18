@@ -35,7 +35,7 @@ Deno.serve(async(req:Request)=>{
  if(payload.action==='review_professional'){
   if(!payload.professional_id||!['approved','rejected'].includes(payload.decision??''))return json({error:'Decisão ou profissional inválido.'},400);
   const {data,error}=await admin.rpc('medlink_admin_review_professional',{p_professional_id:payload.professional_id,p_decision:payload.decision,p_reviewer_id:auth.user.id,p_internal_notes:null});
-  if(error)return json({error:'Não foi possível actualizar a verificação.'},500);
+  if(error)return json({error:error.message?.includes('credential_document_required')?'Anexe o documento de credencial antes de aprovar.':'Não foi possível actualizar a verificação.'},error.message?.includes('credential_document_required')?422:500);
   if(!data)return json({error:'O pedido já foi analisado ou não existe.'},409);
   return json({success:true});
  }
