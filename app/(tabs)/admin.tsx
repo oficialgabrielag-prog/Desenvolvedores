@@ -34,7 +34,16 @@ export default function AdminScreen() {
     setLoading(true); setError('');
     const { data: response, error: requestError } = await supabase.functions.invoke('medlink-admin', { body: { action: 'dashboard' } });
     if (requestError || response?.error) {
-      setError(response?.error ?? 'Não foi possível carregar o painel.');
+      const context = (requestError as any)?.context;
+      const status = context?.status;
+      let detail = response?.error || requestError?.message || 'Erro desconhecido.';
+      console.error('[MEDLINK admin dashboard]', { status, detail, requestError, response });
+      const friendly = status === 401 ? 'A sessão expirou. Entre novamente.'
+        : status === 403 ? 'A sua conta não tem autorização de administrador.'
+        : status >= 500 ? 'O servidor de administração devolveu um erro: ' + detail
+        : !status && requestError ? 'Sem ligação ao servidor. Verifique a Internet.'
+        : detail;
+      setError(friendly);
       setLoading(false); return;
     }
     setData({
