@@ -195,7 +195,10 @@ export default function MedlinkBrainScreen() {
 
       await room.connect(data.server_url, data.participant_token);
       setAgentAudioSubscription(room, withVoice);
-      if (withVoice) await room.localParticipant.setMicrophoneEnabled(true);
+      if (withVoice) {
+        await waitForAgent(room);
+        await room.localParticipant.setMicrophoneEnabled(true);
+      }
       roomRef.current = room;
       audioActiveRef.current = audioStarted;
       setConnected(true);
