@@ -85,21 +85,23 @@ def acquire(
     accepted: list[str] = []
     flagged: list[dict] = []
     metadata: list[dict] = []
-    fetched = 0
+    rows_inspected = 0
     consumed_bytes = 0
     offset = 0
     viewer_total = None
+    budget_exhausted = False
 
-    while fetched < max_rows and consumed_bytes < max_text_bytes:
-        batch_size = min(100, max_rows - fetched)
+    while rows_inspected < max_rows and consumed_bytes < max_text_bytes and not budget_exhausted:
+        batch_size = min(100, max_rows - rows_inspected)
         payload = fetch_rows(offset, batch_size)
         viewer_total = payload.get("num_rows_total", viewer_total)
         rows = payload["rows"]
         if not rows:
             break
         for item in rows:
-            if fetched >= max_rows or consumed_bytes >= max_text_bytes:
+            if rows_inspected >= max_rows or consumed_bytes >= max_text_bytes:
                 break
+            rows_inspected += 1
             row = item.get("row", {})
             if not isinstance(row, dict):
                 continue
@@ -109,8 +111,8 @@ def acquire(
             text = text.strip()
             encoded_size = len(text.encode("utf-8"))
             if consumed_bytes + encoded_size > max_text_bytes:
-                continue
-            fetched += 1
+                budget_exhausted = True
+                break
             consumed_bytes += encoded_size
             if len(PORTUGUESE_MARKERS.findall(text)) < 2:
                 continue
@@ -157,7 +159,7 @@ def acquire(
         "license_url": LICENSE_URL,
         "acquired_at": datetime.now(UTC).isoformat(),
         "viewer_rows_total": viewer_total,
-        "rows_inspected": fetched,
+        "rows_inspected": rows_inspected,
         "max_rows": max_rows,
         "text_bytes_inspected": consumed_bytes,
         "max_text_bytes": max_text_bytes,
