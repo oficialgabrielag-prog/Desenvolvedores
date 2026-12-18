@@ -26,7 +26,7 @@ function encodeJson(value: unknown): string {
   return base64Url(new TextEncoder().encode(JSON.stringify(value)));
 }
 
-async function signJwt(apiKey: string, apiSecret: string, userId: string, roomName: string): Promise<string> {
+async function signJwt(apiKey: string, apiSecret: string, userId: string, roomName: string, language: string): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const header = encodeJson({ alg: "HS256", typ: "JWT" });
   const payload = encodeJson({
@@ -37,7 +37,7 @@ async function signJwt(apiKey: string, apiSecret: string, userId: string, roomNa
     name: "Utilizador MEDLINK",
     video: { roomJoin: true, room: roomName, canPublish: true, canSubscribe: true, canPublishData: true },
     roomConfig: {
-      agents: [{ agentName: AGENT_NAME, metadata: JSON.stringify({ user_id: userId }) }],
+      agents: [{ agentName: AGENT_NAME, metadata: JSON.stringify({ user_id: userId, language }) }],
     },
   });
   const signingInput = `${header}.${payload}`;
@@ -68,8 +68,13 @@ Deno.serve(async (req: Request) => {
     const user = await userResponse.json();
     if (typeof user?.id !== "string" || !user.id) return json({ error: "Utilizador inválido." }, 401);
 
+    let requestedLanguage = 'pt-AO';
+    try {
+      const body = await req.json();
+      if (typeof body?.language === 'string' && /^[a-zA-Z0-9-]{2,12}$/.test(body.language)) requestedLanguage = body.language;
+    } catch { /* Default to Angolan Portuguese. */ }
     const roomName = `medlink-${user.id}-${crypto.randomUUID()}`;
-    const participantToken = await signJwt(apiKey, apiSecret, user.id, roomName);
+    const participantToken = await signJwt(apiKey, apiSecret, user.id, roomName, requestedLanguage);
     return json({ server_url: LIVEKIT_URL, participant_token: participantToken, room_name: roomName }, 200);
   } catch (_error) {
     return json({ error: "Não foi possível iniciar a sessão de voz." }, 500);
