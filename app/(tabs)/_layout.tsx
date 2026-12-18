@@ -10,9 +10,9 @@ export default function TabsLayout() {
         tabBarActiveTintColor: theme.colors.blue,
         tabBarInactiveTintColor: '#91A0B1',
         tabBarStyle: {
-          height: 72,
-          paddingTop: 8,
-          paddingBottom: 8,
+          height: 78,
+          paddingTop: 9,
+          paddingBottom: 9,
           borderTopColor: theme.colors.border,
           backgroundColor: 'white',
           elevation: 10,
@@ -22,14 +22,14 @@ export default function TabsLayout() {
         tabBarIconStyle: { marginTop: 0 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" color={String(color)} size={24} /> }} />
-      <Tabs.Screen name="feed" options={{ title: 'Feed', tabBarIcon: ({ color }) => <Ionicons name="heart-outline" color={String(color)} size={24} /> }} />
-      <Tabs.Screen name="messages" options={{ title: 'Mensagens', tabBarIcon: ({ color }) => <Ionicons name="chatbubbles-outline" color={String(color)} size={24} /> }} />
-      <Tabs.Screen name="services" options={{ title: 'Serviços', tabBarIcon: ({ color, size }) => <Ionicons name="search-outline" color={String(color)} size={24} /> }} />
-      <Tabs.Screen name="professionals" options={{ title: 'Equipa', tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" color={String(color)} size={24} /> }} />
-      <Tabs.Screen name="appointments" options={{ title: 'Agenda', tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" color={String(color)} size={24} /> }} />
-      <Tabs.Screen name="ai" options={{ title: 'IA', tabBarIcon: ({ color, size }) => <Ionicons name="chatbubble-ellipses-outline" color={String(color)} size={24} /> }} />
-      <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={String(color)} size={24} /> }} />
+      <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" color={String(color)} size={27} /> }} />
+      <Tabs.Screen name="feed" options={{ title: 'Feed', tabBarIcon: ({ color }) => <Ionicons name="heart-outline" color={String(color)} size={27} /> }} />
+      <Tabs.Screen name="messages" options={{ title: 'Mensagens', tabBarIcon: ({ color }) => <Ionicons name="chatbubbles-outline" color={String(color)} size={27} /> }} />
+      <Tabs.Screen name="services" options={{ title: 'Serviços', tabBarIcon: ({ color, size }) => <Ionicons name="search-outline" color={String(color)} size={27} /> }} />
+      <Tabs.Screen name="professionals" options={{ title: 'Equipa', tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" color={String(color)} size={27} /> }} />
+      <Tabs.Screen name="appointments" options={{ title: 'Agenda', tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" color={String(color)} size={27} /> }} />
+      <Tabs.Screen name="ai" options={{ title: 'IA', tabBarIcon: ({ color, size }) => <Ionicons name="chatbubble-ellipses-outline" color={String(color)} size={27} /> }} />
+      <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={String(color)} size={27} /> }} />
       <Tabs.Screen name="health-passport" options={{ href: null }} />
       <Tabs.Screen name="emergency-settings" options={{ href: null }} />
       <Tabs.Screen name="provider-appointments" options={{ href: null }} />
