@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AudioSession } from '@livekit/react-native';
-import { Room, RoomEvent } from 'livekit-client';
+import { Room, RoomEvent, Track } from 'livekit-client';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
 
@@ -41,6 +41,15 @@ export default function MedlinkBrainScreen() {
   const roomRef = useRef<Room | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const audioActiveRef = useRef(false);
+  const voiceAllowedRef = useRef(false);
+
+  function setAgentAudioSubscription(room: Room, enabled: boolean) {
+    for (const participant of room.remoteParticipants.values()) {
+      for (const publication of participant.audioTrackPublications.values()) {
+        void publication.setSubscribed(enabled);
+      }
+    }
+  }
 
   const appendMessage = (message: ChatMessage) => {
     setMessages(current => [...current.slice(-79), message]);
@@ -56,6 +65,7 @@ export default function MedlinkBrainScreen() {
   async function ensureSession(withVoice: boolean) {
     if (roomRef.current) {
       if (withVoice && !microphoneEnabled) {
+        voiceAllowedRef.current = true;
         const permissionGranted = await requestMicrophonePermission();
         if (!permissionGranted) throw new Error('Permita o acesso ao microfone para conversar por voz. Também pode continuar por texto.');
         if (!audioActiveRef.current) {
@@ -63,6 +73,7 @@ export default function MedlinkBrainScreen() {
           audioActiveRef.current = true;
         }
         await roomRef.current.localParticipant.setMicrophoneEnabled(true);
+        setAgentAudioSubscription(roomRef.current, true);
         setMicrophoneEnabled(true);
       }
       return roomRef.current;
@@ -126,7 +137,15 @@ export default function MedlinkBrainScreen() {
       room.registerTextStreamHandler('lk.chat', receiveTextStream);
       room.registerTextStreamHandler('lk.transcription', receiveTextStream);
 
+      voiceAllowedRef.current = withVoice;
+      room.on(RoomEvent.TrackPublished, publication => {
+        if (publication.kind === Track.Kind.Audio) {
+          void publication.setSubscribed(voiceAllowedRef.current);
+        }
+      });
+
       room.on(RoomEvent.Disconnected, () => {
+        voiceAllowedRef.current = false;
         setConnected(false);
         setMicrophoneEnabled(false);
         roomRef.current = null;
@@ -137,6 +156,7 @@ export default function MedlinkBrainScreen() {
       });
 
       await room.connect(data.server_url, data.participant_token);
+      setAgentAudioSubscription(room, withVoice);
       if (withVoice) await room.localParticipant.setMicrophoneEnabled(true);
       roomRef.current = room;
       audioActiveRef.current = audioStarted;
@@ -167,8 +187,10 @@ export default function MedlinkBrainScreen() {
     roomRef.current = null;
     setConnected(false);
     setMicrophoneEnabled(false);
+    voiceAllowedRef.current = false;
     if (room) {
       await room.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
+      setAgentAudioSubscription(room, false);
       await room.disconnect().catch(() => undefined);
     }
     if (audioActiveRef.current) {
@@ -182,7 +204,9 @@ export default function MedlinkBrainScreen() {
     if (connected && microphoneEnabled) {
       const room = roomRef.current;
       if (!room) return;
+      voiceAllowedRef.current = false;
       await room.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
+      setAgentAudioSubscription(room, false);
       setMicrophoneEnabled(false);
       if (audioActiveRef.current) {
         audioActiveRef.current = false;
@@ -225,6 +249,7 @@ export default function MedlinkBrainScreen() {
     return () => {
       const room = roomRef.current;
       roomRef.current = null;
+      voiceAllowedRef.current = false;
       if (room) void room.disconnect();
       if (audioActiveRef.current) void AudioSession.stopAudioSession();
     };
