@@ -138,3 +138,17 @@ This is a small general-language bootstrap corpus, not a medical corpus. It cann
 - Limits: at most 100 rows and 2,000,000 UTF-8 text bytes; CPU-only; no model training. Data are written only to the ephemeral runner's quarantine directory. The GitHub artifact contains only the audit report and logs, never corpus text.
 - The script discovers the dataset split, records the current Hub revision, computes hashes, flags potential email/URL/phone/health terms, and sets `rights_confirmed=false` and `training_allowed=false`.
 - **Status at implementation:** workflow and tests committed; actual acquisition result pending CI run. No Pessoana text has yet been approved or used for training.
+
+
+### Bounded Pessoana acquisition result — 18 December 2026
+
+- Workflow run: https://github.com/oficialgabrielag-prog/Desenvolvedores/actions/runs/50237314440 (completed successfully).
+- Dataset revision recorded by the acquisition: `be88e5f33b4908d328017df3025b3908bc8b327c`.
+- Viewer split: `default/train`; viewer reports 245,680 rows in this split.
+- Inspected 100 rows under the 2,000,000-byte cap; 20,895 UTF-8 text bytes were processed.
+- 63 candidate text documents extracted; 0 were flagged by the limited automated email/URL/phone/health-term patterns; 37 rows had no recognized non-empty text field and were skipped.
+- Candidate SHA-256: `68d7dd32fe56fd3d20b16019099dcdd1bd0e74c1d069bc619fb6fe54686402a`.
+- Review queue SHA-256: `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` (empty; this does not establish privacy or safety).
+- Audit artifact: `medlink-pessoana-audit`, 3-day retention. It contains only the report and logs; no corpus text or source metadata was uploaded.
+- Decision: **successful bounded acquisition, but not approved**. The sample is small and historical; zero automated flags is not human review. The CC BY-SA 4.0 obligations, underlying-work provenance, personal-data risks and ShareAlike implications remain to be reviewed. `rights_confirmed=false`, `training_allowed=false`; no training has started.
+- Follow-up CI style fixes: `medlink_brain/acquire_pessoana_sample.py` updated to satisfy Ruff; verification run pending.
