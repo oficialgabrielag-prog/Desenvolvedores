@@ -7,6 +7,14 @@ on:
       - medlink-native-app
     paths:
       - '.github/workflows/medlink-eas-preview.yml'
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'constants/**'
+      - 'assets/**'
+      - 'package.json'
+      - 'app.json'
+      - 'eas.json'
 
 permissions:
   contents: write
