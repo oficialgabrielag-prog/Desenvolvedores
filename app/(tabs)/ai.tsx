@@ -94,7 +94,8 @@ export default function MedlinkBrainScreen() {
   async function requestMicrophonePermission() {
     if (Platform.OS !== 'android') return true;
     const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
-    if (result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN || result === PermissionsAndroid.RESULTS.DENIED) setPermissionSettings(true);
+    setPermissionSettings(result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN);
+    console.info('[MEDLINK Brain] permissão RECORD_AUDIO', { result });
     return result === PermissionsAndroid.RESULTS.GRANTED;
   }
 
