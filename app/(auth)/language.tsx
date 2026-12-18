@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +10,10 @@ const languages = [
   { code:'en', name:'English', native:'English', flag:'🇬🇧' },
   { code:'fr', name:'Français', native:'Français', flag:'🇫🇷' },
   { code:'es', name:'Español', native:'Español', flag:'🇪🇸' },
+  { code:'de', name:'Deutsch', native:'Deutsch', flag:'🇩🇪' },
+  { code:'it', name:'Italiano', native:'Italiano', flag:'🇮🇹' },
+  { code:'ar', name:'العربية', native:'العربية', flag:'🇸🇦' },
+  { code:'zh', name:'中文 (Mandarim)', native:'中文', flag:'🇨🇳' },
   { code:'umb', name:'Umbundu', native:'Umbundu', flag:'🇦🇴' },
   { code:'kmb', name:'Kimbundu', native:'Kimbundu', flag:'🇦🇴' },
   { code:'kg', name:'Kikongo', native:'Kikongo', flag:'🇦🇴' },
@@ -19,6 +23,7 @@ const languages = [
 ];
 export default function LanguagePicker() {
   const [selected,setSelected]=useState('pt-AO');
+  useEffect(()=>{AsyncStorage.getItem('medlink-language').then(value=>{if(value && languages.some(item=>item.code===value))setSelected(value);}).catch(()=>undefined);},[]);
   const [saving,setSaving]=useState(false);
   async function save() {
     setSaving(true);
@@ -36,7 +41,7 @@ export default function LanguagePicker() {
         <Text style={s.flag}>{item.flag}</Text><View style={{flex:1}}><Text style={s.name}>{item.name}</Text><Text style={s.native}>{item.native}</Text></View>
         <Ionicons name={selected===item.code?'radio-button-on':'radio-button-off'} size={21} color={selected===item.code?theme.colors.blue:'#9AA8B7'}/>
       </Pressable>)}
-      <Text style={s.note}>A IA tentará compreender e responder no idioma escolhido. A qualidade de voz e tradução varia conforme a disponibilidade de cada língua, especialmente nas línguas nacionais angolanas.</Text>
+      <Text style={s.note}>O idioma escolhido será enviado ao MEDLINK Brain como preferência de resposta. Português, inglês, francês e espanhol são as opções internacionais prioritárias. A resposta falada também depende de o agente LiveKit e o motor de voz suportarem o idioma. As línguas nacionais angolanas podem ter qualidade variável.</Text>
     </ScrollView>
     <Pressable onPress={save} disabled={saving} style={s.save}><Text style={s.saveText}>{saving?'A guardar…':'Guardar idioma'}</Text></Pressable>
   </View>;
