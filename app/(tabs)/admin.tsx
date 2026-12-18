@@ -13,10 +13,10 @@ type Professional = {
 type Facility = { id: string; name: string; facility_type: string; province: string; municipality: string; address: string | null; phone: string | null; document_storage_path: string | null; credential_type: string | null; registration_number: string | null };
 type Appointment = { id: string; professional_id: string | null; facility_id: string | null; requested_at: string };
 type Plan = { id:string; name:string; code:string; audience:string; description:string; price_aoa:number; duration_days:number; is_active:boolean; features:string[] };
-type Payment = { id:string; user_id:string; plan_name:string; amount_aoa:number; payment_method:string; payer_phone:string; transaction_reference:string; created_at:string; whatsapp_sent_at:string|null; profile?:{full_name:string;phone:string|null}|null };
-type Dashboard = { pending_professionals: Professional[]; pending_facilities: Facility[]; pending_appointments: Appointment[]; pending_payments:Payment[]; plans:Plan[]; billing:{commission_percent:number;active_subscriptions:number;approved_payments:number} };
+type Payment = { id:string; user_id:string; plan_name:string; amount_aoa:number; payment_method:string; payer_phone:string; transaction_reference:string; created_at:string; whatsapp_sent_at:string|null; profile?:{full_name:string;phone:string|null}|null };\ntype ActiveSubscription = {id:string;user_id:string;payment_request_id:string;starts_at:string;ends_at:string;plan?:{name:string;code:string}|null;profile?:{full_name:string;phone:string|null}|null};
+type Dashboard = { pending_professionals: Professional[]; pending_facilities: Facility[]; pending_appointments: Appointment[]; pending_payments:Payment[]; active_subscriptions_list:ActiveSubscription[]; plans:Plan[]; billing:{commission_percent:number;active_subscriptions:number;approved_payments:number} };
 
-const empty: Dashboard = { pending_professionals: [], pending_facilities: [], pending_appointments: [], pending_payments:[], plans:[], billing:{commission_percent:10,active_subscriptions:0,approved_payments:0} };
+const empty: Dashboard = { pending_professionals: [], pending_facilities: [], pending_appointments: [], pending_payments:[], active_subscriptions_list:[], plans:[], billing:{commission_percent:10,active_subscriptions:0,approved_payments:0} };
 
 export default function AdminScreen() {
   const [data, setData] = useState<Dashboard>(empty);
@@ -38,7 +38,7 @@ export default function AdminScreen() {
       pending_professionals: Array.isArray(response?.pending_professionals) ? response.pending_professionals : [],
       pending_facilities: Array.isArray(response?.pending_facilities) ? response.pending_facilities : [],
       pending_appointments: Array.isArray(response?.pending_appointments) ? response.pending_appointments : [],
-      pending_payments: Array.isArray(response?.pending_payments) ? response.pending_payments : [],
+      pending_payments: Array.isArray(response?.pending_payments) ? response.pending_payments : [],\n      active_subscriptions_list: Array.isArray(response?.active_subscriptions_list) ? response.active_subscriptions_list : [],
       plans: Array.isArray(response?.plans) ? response.plans : [],
       billing: response?.billing ?? {commission_percent:10,active_subscriptions:0,approved_payments:0},
     });
@@ -123,6 +123,16 @@ export default function AdminScreen() {
                 <Pressable disabled={!!working} onPress={()=>void reviewPayment(p.id,'approved')} style={[s.button,s.approve]}><Text style={[s.buttonText,{color:'white'}]}>Confirmar e activar</Text></Pressable>
                 <Pressable disabled={!!working} onPress={()=>void reviewPayment(p.id,'rejected')} style={[s.button,s.reject]}><Text style={s.buttonText}>Rejeitar</Text></Pressable>
               </View>
+            </View>
+          ))}
+
+          <Text style={s.section}>SUBSCRIÇÕES ACTIVAS</Text>
+          {data.active_subscriptions_list.length===0 ? <Text style={s.empty}>Ainda não existem planos activos.</Text> : data.active_subscriptions_list.map(sub=>(
+            <View key={sub.id} style={s.card}>
+              <Text style={s.cardTitle}>{sub.plan?.name??'Plano MEDLINK'}</Text>
+              <Text style={s.meta}>Titular: {sub.profile?.full_name??sub.user_id}</Text>
+              <Text style={s.meta}>Início: {new Date(sub.starts_at).toLocaleDateString('pt-AO')} · Termina: {new Date(sub.ends_at).toLocaleDateString('pt-AO')}</Text>
+              <Pressable disabled={!!working} onPress={()=>Alert.alert('Suspender plano','O utilizador perderá o acesso às ferramentas pagas deste plano. Confirmar?', [{text:'Cancelar',style:'cancel'},{text:'Suspender',style:'destructive',onPress:()=>void act(sub.id,{action:'suspend_subscription',subscription_id:sub.id},'Subscrição suspensa.')}])} style={[s.button,s.reject,{marginTop:10}]}><Text style={s.buttonText}>Suspender subscrição</Text></Pressable>
             </View>
           ))}
 
