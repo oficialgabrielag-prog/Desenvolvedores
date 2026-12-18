@@ -14,6 +14,7 @@ export default function EmergencySettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingKey, setSavingKey] = useState<keyof Preferences | null>(null);
+  const [sendingTest, setSendingTest] = useState(false);
   const [modal, setModal] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -36,6 +37,18 @@ export default function EmergencySettings() {
     setLoading(false);
   }, []);
   useEffect(() => { void load(); }, [load]);
+
+  async function sendTestNotification() {
+    if (!supabase) return;
+    setSendingTest(true);
+    const { data, error } = await supabase.functions.invoke('send-medlink-push', { body: { action: 'test' } });
+    setSendingTest(false);
+    if (error || data?.error) {
+      Alert.alert('Não foi possível enviar', data?.error ?? 'Verifique a permissão e a ligação push.');
+      return;
+    }
+    Alert.alert('Pedido aceite', 'O serviço de notificações aceitou o pedido. Confirme se a notificação chegou ao dispositivo.');
+  }
 
   function openNew() { setEditId(null); setName(''); setPhone(''); setRelation(''); setPrimary(contacts.length === 0); setModal(true); }
   function openEdit(c: Contact) { setEditId(c.id); setName(c.contact_name); setPhone(c.phone); setRelation(c.relationship ?? ''); setPrimary(c.is_primary); setModal(true); }
@@ -114,7 +127,8 @@ export default function EmergencySettings() {
           ['product_updates','Novidades da MEDLINK','Novas funcionalidades'],
         ] as const).map(([key,label,desc]) => <View key={key} style={s.prefRow}><View style={{flex:1}}><Text style={s.prefTitle}>{label}</Text><Text style={s.caption}>{desc}</Text></View>{savingKey === key ? <ActivityIndicator color={theme.colors.blue}/> : <Switch value={prefs[key]} onValueChange={v => void setPreference(key,v)}/>}</View>)}
       </View>
-      <Text style={s.note}>As preferências são guardadas, mas o envio de notificações push ainda depende da configuração do serviço de notificações da MEDLINK.</Text>
+      <Pressable style={s.testPush} onPress={() => void sendTestNotification()} disabled={sendingTest}>{sendingTest ? <ActivityIndicator color="white"/> : <><Ionicons name="notifications-outline" size={16} color="white"/><Text style={s.testPushText}>Enviar notificação de teste</Text></>}</Pressable>
+      <Text style={s.note}>O teste confirma a aceitação pelo serviço push. A entrega final deve ser confirmada no telemóvel.</Text>
     </ScrollView>
     <Modal visible={modal} transparent animationType="slide" onRequestClose={() => setModal(false)}><View style={s.backdrop}><View style={s.modalCard}>
       <View style={s.modalHead}><Text style={s.modalTitle}>{editId ? 'Editar contacto' : 'Novo contacto'}</Text><Pressable onPress={() => setModal(false)}><Ionicons name="close" size={23} color={theme.colors.muted}/></Pressable></View>

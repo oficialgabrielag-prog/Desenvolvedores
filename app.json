@@ -1,1 +1,28 @@
-{"expo":{"name":"MEDLINK Angola","slug":"medlink-angola","scheme":"medlink","version":"1.0.1","orientation":"portrait","userInterfaceStyle":"light","newArchEnabled":true,"android":{"package":"ao.medlink.app","versionCode":2},"plugins":["expo-router"],"experiments":{"typedRoutes":true}}}
+{
+  "expo": {
+    "name": "MEDLINK Angola",
+    "slug": "medlink-angola",
+    "scheme": "medlink",
+    "version": "1.0.1",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "android": {
+      "package": "ao.medlink.app",
+      "versionCode": 2
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "color": "#145DA0",
+          "defaultChannel": "default"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
