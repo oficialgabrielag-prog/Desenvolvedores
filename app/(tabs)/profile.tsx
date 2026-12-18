@@ -148,11 +148,13 @@ export default function Profile() {
           <Text style={s.label}>INFORMAÇÕES PESSOAIS</Text>
           {[
             ['person-outline', 'Dados pessoais', 'Edite o seu nome e telefone'],
+            ['people-outline', 'Encontrar pessoas', 'Pesquisar membros e enviar pedidos de amizade'],
+            ['notifications-outline', 'Notificações', 'Consultar alertas e actualizações da sua conta'],
             ['document-text-outline', 'Passaporte de saúde', 'Consultar e gerir os seus registos'],
             ['shield-checkmark-outline', 'Emergência e notificações', 'Gerir contactos e preferências de alertas'],
             ['card-outline', 'Planos e pagamentos', 'Consultar planos, enviar comprovativo e acompanhar activação'],
           ].map(([icon, label, detail]) => (
-            <Pressable key={label} onPress={label === 'Passaporte de saúde' ? () => router.push('/(tabs)/health-passport' as any) : label === 'Emergência e notificações' ? () => router.push('/(tabs)/emergency-settings' as any) : label === 'Planos e pagamentos' ? () => router.push('/(tabs)/plans' as any) : undefined} style={s.row}>
+            <Pressable key={label} onPress={label === 'Passaporte de saúde' ? () => router.push('/(tabs)/health-passport' as any) : label === 'Emergência e notificações' ? () => router.push('/(tabs)/emergency-settings' as any) : label === 'Planos e pagamentos' ? () => router.push('/(tabs)/plans' as any) : label === 'Encontrar pessoas' ? () => router.push('/(tabs)/people' as any) : label === 'Notificações' ? () => router.push('/(tabs)/notifications' as any) : label === 'Dados pessoais' ? () => { setEditName(name); setEditPhone(phone); setEditing(true); } : undefined} style={s.row}>
               <Ionicons name={icon as any} size={19} color={theme.colors.blue} />
               <View style={s.rowContent}>
                 <Text style={s.rowText}>{label}</Text>
@@ -167,7 +169,7 @@ export default function Profile() {
               <Ionicons name="shield-checkmark" size={19} color={theme.colors.blue} />
               <View style={s.rowContent}>
                 <Text style={s.rowText}>Administração MEDLINK</Text>
-                <Text style={s.rowDetail}>Verificações, unidades e pedidos de consulta</Text>
+                <Text style={s.rowDetail}>Gestão completa de utilizadores, verificações, consultas, planos e pagamentos</Text>
               </View>
               <Ionicons name="chevron-forward" size={17} color="#A0ADBC" />
             </Pressable>
