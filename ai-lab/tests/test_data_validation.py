@@ -143,3 +143,16 @@ def test_manifest_requires_verified_source_rights_and_training_permission(tmp_pa
             assert field in str(exc)
         else:
             raise AssertionError(f"{field} must be true before training")
+
+
+
+def test_manifest_rejects_mismatched_canonical_license_url(tmp_path):
+    manifest_path, manifest = _write_fixture_dataset(tmp_path)
+    manifest["license_url"] = "https://creativecommons.org/licenses/by/4.0/"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    try:
+        validate_manifest(manifest_path)
+    except ValueError as exc:
+        assert "license_url" in str(exc)
+    else:
+        raise AssertionError("the canonical license URL must match license_spdx")
