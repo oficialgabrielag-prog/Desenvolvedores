@@ -24,17 +24,17 @@ LICENSE_URL = f"https://huggingface.co/datasets/{DATASET}#license"
 PORTUGUESE_MARKERS = re.compile(
     r"\b(?:que|não|uma|para|com|dos|das|por|foi|era|são|mais|como|"
     r"seu|sua|pela|pelo|também|está|estavam|havia|entre)\b",
-    re.I,
+    re.IGNORECASE,
 )
 REVIEW_PATTERNS = {
-    "email": re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I),
-    "url": re.compile(r"\b(?:https?://|www\.)\S+", re.I),
+    "email": re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE),
+    "url": re.compile(r"\b(?:https?://|www\.)\S+", re.IGNORECASE),
     "phone_like": re.compile(r"\b(?:\+?\d[\d .()/-]{7,}\d)\b"),
     "health_terms": re.compile(
         r"\b(?:doen[cç]a|diagn[oó]stico|sintoma|hospital|cl[ií]nica|"
         r"medica[cç][aã]o|tratamento|diabetes|c[aâ]ncer|tuberculose|"
         r"febre|epidemia|vírus|virus|gravidez)\b",
-        re.I,
+        re.IGNORECASE,
     ),
 }
 
@@ -67,7 +67,7 @@ def fetch_rows(offset: int, length: int, timeout: int = 30) -> dict:
     if "error" in result:
         raise RuntimeError(f"Hugging Face dataset viewer error: {result['error']}")
     if not isinstance(result.get("rows"), list):
-        raise ValueError("Unexpected dataset viewer response: rows array missing")
+        raise TypeError("Unexpected dataset viewer response: rows array missing")
     return result
 
 
