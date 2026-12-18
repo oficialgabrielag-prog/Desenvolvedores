@@ -6,6 +6,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
@@ -38,7 +39,7 @@ export default function MedlinkBrainScreen() {
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const roomRef = useRef<Room | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const appendMessage = (message: ChatMessage) => {
     setMessages(current => [...current.slice(-79), message]);
