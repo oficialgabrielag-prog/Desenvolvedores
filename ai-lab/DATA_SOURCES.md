@@ -209,6 +209,8 @@ The validator now allows only these SPDX identifiers for the current training ph
 - `CC0-1.0`
 - `CC-BY-4.0`
 
+The manifest's license URL must match the official Creative Commons URI for the declared SPDX identifier.
+
 A dataset manifest must additionally prove all of the following before a training command can use it:
 
 - `rights_confirmed=true`;
