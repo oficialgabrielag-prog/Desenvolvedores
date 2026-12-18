@@ -33,10 +33,12 @@ export default function PatientCallScreen() {
           const audio = results[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO];
           const camera = videoMode ? results[PermissionsAndroid.PERMISSIONS.CAMERA] : PermissionsAndroid.RESULTS.GRANTED;
           if (audio !== PermissionsAndroid.RESULTS.GRANTED || camera !== PermissionsAndroid.RESULTS.GRANTED) {
-            if (active) setPermissionSettings(true);
-            throw new Error(videoMode
-              ? 'Para iniciar a videochamada, autorize o microfone e a câmara nas permissões do MEDLINK.'
-              : 'Para iniciar a chamada, autorize o microfone nas permissões do MEDLINK.');
+            const blocked = audio === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN || camera === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN;
+            if (active) setPermissionSettings(blocked);
+            const missing = audio !== PermissionsAndroid.RESULTS.GRANTED ? 'microfone' : 'câmara';
+            throw new Error(blocked
+              ? `O acesso ao ${missing} está bloqueado. Abra as definições do MEDLINK e autorize a permissão.`
+              : `A permissão do ${missing} foi recusada. Toque em Tentar novamente para voltar a pedir.`);
           }
         }
         await AudioSession.startAudioSession();
