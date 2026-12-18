@@ -18,6 +18,7 @@ export default function PatientCallScreen() {
   const [loading, setLoading] = useState(!isIncoming);
   const [error, setError] = useState('');
   const [permissionSettings, setPermissionSettings] = useState(false);
+  const [permissionRetry, setPermissionRetry] = useState(0);
 
   useEffect(() => {
     if (!accepted) return;
@@ -48,6 +49,7 @@ export default function PatientCallScreen() {
         if (invokeError || !data?.server_url || !data?.participant_token) throw new Error(data?.error || invokeError?.message || 'Não foi possível iniciar a chamada.');
         if (active) setCredentials({ server_url: data.server_url, participant_token: data.participant_token });
       } catch (cause) {
+        console.error('[MEDLINK call] ligação falhou', cause);
         if (active) setError(cause instanceof Error ? cause.message : 'Falha ao iniciar chamada.');
         await AudioSession.stopAudioSession().catch(() => undefined);
       } finally {
@@ -56,11 +58,11 @@ export default function PatientCallScreen() {
     }
     void connect();
     return () => { active = false; void AudioSession.stopAudioSession(); };
-  }, [conversationId, videoMode, accepted]);
+  }, [conversationId, videoMode, accepted, permissionRetry]);
 
   if (isIncoming && !accepted) return <View style={s.incomingPage}><View style={s.incomingAvatar}><Ionicons name={videoMode ? 'videocam' : 'call'} size={34} color="white"/></View><Text style={s.incomingTitle}>{videoMode ? 'Videochamada recebida' : 'Chamada de voz recebida'}</Text><Text style={s.incomingText}>Uma pessoa da sua conversa privada está a chamar. A câmara e o microfone só serão activados se aceitar.</Text><View style={s.incomingActions}><Pressable style={s.decline} onPress={()=>router.back()}><Ionicons name="call" size={20} color="white"/><Text style={s.incomingButtonText}>Recusar</Text></Pressable><Pressable style={s.accept} onPress={()=>{setLoading(true);setAccepted(true);}}><Ionicons name="call" size={20} color="white"/><Text style={s.incomingButtonText}>Aceitar</Text></Pressable></View></View>;
   if (loading) return <View style={s.loading}><ActivityIndicator color={theme.colors.blue} size="large"/><Text style={s.loadingText}>A preparar a chamada segura…</Text></View>;
-  if (error || !credentials) return <View style={s.errorPage}><Ionicons name="call-outline" size={42} color={theme.colors.blue}/><Text style={s.errorTitle}>Chamada indisponível</Text><Text style={s.errorText}>{error || 'Não foi possível ligar.'}</Text>{permissionSettings && <Pressable style={s.endButton} onPress={()=>void Linking.openSettings()}><Text style={s.endText}>Abrir permissões da aplicação</Text></Pressable>}<Pressable style={[s.endButton,{backgroundColor:'#EAF3FB'}]} onPress={()=>router.back()}><Text style={[s.endText,{color:theme.colors.blue}]}>Voltar</Text></Pressable></View>;
+  if (error || !credentials) return <View style={s.errorPage}><Ionicons name="call-outline" size={42} color={theme.colors.blue}/><Text style={s.errorTitle}>Chamada indisponível</Text><Text style={s.errorText}>{error || 'Não foi possível ligar.'}</Text>{permissionSettings ? <Pressable style={s.endButton} onPress={()=>void Linking.openSettings()}><Text style={s.endText}>Abrir permissões da aplicação</Text></Pressable> : error.includes('foi recusada') ? <Pressable style={s.endButton} onPress={()=>{setError('');setLoading(true);setPermissionRetry(v=>v+1);}}><Text style={s.endText}>Tentar novamente</Text></Pressable> : null}<Pressable style={[s.endButton,{backgroundColor:'#EAF3FB'}]} onPress={()=>router.back()}><Text style={[s.endText,{color:theme.colors.blue}]}>Voltar</Text></Pressable></View>;
 
   return <LiveKitRoom serverUrl={credentials.server_url} token={credentials.participant_token} connect={true} audio={true} video={videoMode} options={{ adaptiveStream: { pixelDensity: 'screen' } }}>
     <CallRoomControls videoMode={videoMode} onEnd={()=>router.back()}/>
