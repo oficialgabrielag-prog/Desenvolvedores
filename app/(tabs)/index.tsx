@@ -17,7 +17,7 @@ export default function Home() {
   const quick = [
     { icon: 'sparkles-outline', title: 'MEDLINK AI', subtitle: 'Laboratório experimental de inteligência artificial', path: '/(tabs)/ai' },
     { icon: 'medkit-outline', title: 'Unidades de saúde', subtitle: 'Consultar hospitais e clínicas', path: '/(tabs)/services' },
-    { icon: 'calendar-outline', title: 'Consultas', subtitle: 'Agendamento em preparação', path: '/(tabs)/appointments' },
+    { icon: 'calendar-outline', title: 'Consultas', subtitle: 'Solicitar e acompanhar pedidos', path: '/(tabs)/appointments' },
   ] as const;
 
   return (
