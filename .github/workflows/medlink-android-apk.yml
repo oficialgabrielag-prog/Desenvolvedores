@@ -7,6 +7,15 @@ on:
       - medlink-native-app
     paths:
       - .github/workflows/medlink-android-apk.yml
+      - app/**
+      - lib/**
+      - constants/**
+      - assets/**
+      - package.json
+      - package-lock.json
+      - app.json
+      - eas.json
+      - tsconfig.json
 
 permissions:
   contents: read
