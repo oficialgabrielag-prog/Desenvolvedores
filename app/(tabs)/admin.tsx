@@ -38,7 +38,12 @@ export default function AdminScreen() {
       pending_professionals: Array.isArray(response?.pending_professionals) ? response.pending_professionals : [],
       pending_facilities: Array.isArray(response?.pending_facilities) ? response.pending_facilities : [],
       pending_appointments: Array.isArray(response?.pending_appointments) ? response.pending_appointments : [],
+      pending_payments: Array.isArray(response?.pending_payments) ? response.pending_payments : [],
+      plans: Array.isArray(response?.plans) ? response.plans : [],
+      billing: response?.billing ?? {commission_percent:10,active_subscriptions:0,approved_payments:0},
     });
+    setPlanEdits(Object.fromEntries((response?.plans ?? []).map((p:Plan)=>[p.id,{price:String(p.price_aoa),days:String(p.duration_days),active:p.is_active}])));
+    setCommission(String(response?.billing?.commission_percent ?? 10));
     setLoading(false);
   }, []);
 
@@ -104,6 +109,50 @@ export default function AdminScreen() {
             <View style={s.stat}><Text style={s.statNumber}>{data.pending_facilities.length}</Text><Text style={s.statLabel}>Unidades</Text></View>
             <View style={s.stat}><Text style={s.statNumber}>{data.pending_appointments.length}</Text><Text style={s.statLabel}>Consultas</Text></View>
           </View>
+
+          <Text style={s.section}>PAGAMENTOS PENDENTES · EXPRESS / UNITEL MONEY</Text>
+          {data.pending_payments.length===0 ? <Text style={s.empty}>Não existem pagamentos pendentes.</Text> : data.pending_payments.map(p=>(
+            <View key={p.id} style={s.card}>
+              <Text style={s.cardTitle}>{p.plan_name} · {new Intl.NumberFormat('pt-AO').format(p.amount_aoa)} Kz</Text>
+              <Text style={s.meta}>Cliente: {p.profile?.full_name ?? p.user_id}</Text>
+              <Text style={s.meta}>Método: {p.payment_method==='unitel_money'?'Unitel Money':'Multicaixa Express'} · Pagador: {p.payer_phone}</Text>
+              <Text style={s.meta}>Referência: {p.transaction_reference}</Text>
+              <Text style={s.meta}>Pedido: {new Date(p.created_at).toLocaleString('pt-AO')}</Text>
+              <Text style={s.document}>Comprovativo enviado para WhatsApp pelo cliente. Confirme a entrada do dinheiro na conta antes de activar.</Text>
+              <View style={s.actions}>
+                <Pressable disabled={!!working} onPress={()=>void reviewPayment(p.id,'approved')} style={[s.button,s.approve]}><Text style={[s.buttonText,{color:'white'}]}>Confirmar e activar</Text></Pressable>
+                <Pressable disabled={!!working} onPress={()=>void reviewPayment(p.id,'rejected')} style={[s.button,s.reject]}><Text style={s.buttonText}>Rejeitar</Text></Pressable>
+              </View>
+            </View>
+          ))}
+
+          <Text style={s.section}>PLANOS E FERRAMENTAS</Text>
+          <View style={s.card}>
+            <Text style={s.cardTitle}>Comissão por consulta paga</Text>
+            <Text style={s.meta}>Percentagem configurável pelo administrador (0% a 30%).</Text>
+            <View style={s.actions}>
+              <TextInput value={commission} onChangeText={setCommission} keyboardType="numeric" style={[s.input,{flex:1}]} placeholder="10"/>
+              <Pressable onPress={()=>void saveCommission()} disabled={!!working} style={[s.button,s.approve]}><Text style={[s.buttonText,{color:'white'}]}>Guardar %</Text></Pressable>
+            </View>
+            <Text style={s.document}>Subscrições activas: {data.billing.active_subscriptions} · Pagamentos aprovados: {data.billing.approved_payments}</Text>
+          </View>
+          {data.plans.map(plan=>{
+            const edit=planEdits[plan.id]??{price:String(plan.price_aoa),days:String(plan.duration_days),active:plan.is_active};
+            return <View key={plan.id} style={s.card}>
+              <Text style={s.cardTitle}>{plan.name}</Text>
+              <Text style={s.meta}>{plan.audience==='professional'?'Profissional':plan.audience==='clinic'?'Clínica':'Hospital'} · {plan.features?.length??0} ferramentas incluídas</Text>
+              <Text style={s.inputLabel}>Preço (Kz)</Text>
+              <TextInput value={edit.price} onChangeText={v=>setPlanEdits(old=>({...old,[plan.id]:{...edit,price:v}}))} keyboardType="numeric" style={s.input}/>
+              <Text style={s.inputLabel}>Duração (dias)</Text>
+              <TextInput value={edit.days} onChangeText={v=>setPlanEdits(old=>({...old,[plan.id]:{...edit,days:v}}))} keyboardType="numeric" style={s.input}/>
+              <Pressable onPress={()=>setPlanEdits(old=>({...old,[plan.id]:{...edit,active:!edit.active}}))} style={s.toggle}>
+                <Ionicons name={edit.active?'checkbox':'square-outline'} size={18} color={theme.colors.blue}/>
+                <Text style={s.meta}>{edit.active?'Plano disponível para compra':'Plano desactivado'}</Text>
+              </Pressable>
+              {(plan.features??[]).map((feature,i)=><Text key={i} style={s.document}>• {feature}</Text>)}
+              <Pressable onPress={()=>void savePlan(plan)} disabled={!!working} style={[s.button,s.approve,{marginTop:12}]}><Text style={[s.buttonText,{color:'white'}]}>Guardar plano</Text></Pressable>
+            </View>;
+          })}
 
           <Text style={s.section}>VERIFICAÇÃO DE PROFISSIONAIS</Text>
           {data.pending_professionals.length === 0 ? <Text style={s.empty}>Não existem pedidos pendentes.</Text> : data.pending_professionals.map(item => (
