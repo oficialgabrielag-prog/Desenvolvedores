@@ -14,7 +14,7 @@ export type MedlinkAICompletion = {
   notice?: string;
 };
 
-const baseUrl = (process.env.EXPO_PUBLIC_MEDLINK_AI_URL ?? '').trim().replace(/\\/+$/, '');
+const baseUrl = (process.env.EXPO_PUBLIC_MEDLINK_AI_URL ?? '').trim().replace(/\/+$/, '');
 
 export const isMedlinkAIConfigured = Boolean(baseUrl);
 
@@ -26,7 +26,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
-    const response = await fetch(`${baseUrl}${path}`, {
+    const response = await fetch(baseUrl + path, {
       ...init,
       signal: controller.signal,
       headers: {
@@ -37,7 +37,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const detail = typeof payload?.detail === 'string' ? payload.detail : `Erro HTTP ${response.status}`;
+      const detail = typeof payload?.detail === 'string' ? payload.detail : 'Erro HTTP ' + response.status;
       throw new Error(detail);
     }
     return payload as T;
@@ -56,7 +56,7 @@ export function checkMedlinkAI(): Promise<MedlinkAIHealth> {
 }
 
 export function sendToMedlinkAI(message: string): Promise<MedlinkAICompletion> {
-  const prompt = `Utilizador: ${message.trim()}\\nMEDLINK:`;
+  const prompt = 'Utilizador: ' + message.trim() + '\nMEDLINK:';
   return request<MedlinkAICompletion>('/complete', {
     method: 'POST',
     body: JSON.stringify({ prompt, max_new_tokens: 120 }),
