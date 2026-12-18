@@ -1,4 +1,5 @@
 name: MEDLINK Android APK
+# Build only after the validated MEDLINK native branch changes.
 
 on:
   workflow_dispatch:
