@@ -110,7 +110,7 @@ Deno.serve(async(req:Request)=>{
  }
  if(action==="list_suggestions"){
   const kind=String(body.kind??"people");
-  const term=String(body.query??"").trim().replace(/[,%()]/g," ").replace(/\\s+/g," ").slice(0,80);
+  const term=String(body.query??"").trim().replace(/[,%()]/g," ").replace(/\s+/g," ").slice(0,80);
   const {data:relations,error:relError}=await db.from("medlink_friend_requests").select("requester_id,addressee_id,status").or("requester_id.eq."+userId+",addressee_id.eq."+userId).in("status",["pending","accepted"]);
   if(relError)return json({error:"Não foi possível carregar relações."},500);
   const excluded=new Set<string>([userId]);
