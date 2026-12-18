@@ -1,3 +1,4 @@
+// Manual payment review requires the administrator to verify the transaction before activating a plan.
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
