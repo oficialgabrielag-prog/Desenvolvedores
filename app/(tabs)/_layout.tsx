@@ -23,7 +23,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="services" options={{ title: 'Serviços', tabBarIcon: ({ color, size }) => <Ionicons name="search" color={String(color)} size={size} /> }} />
       <Tabs.Screen name="professionals" options={{ title: 'Profissionais', tabBarIcon: ({ color, size }) => <Ionicons name="people" color={String(color)} size={size} /> }} />
       <Tabs.Screen name="appointments" options={{ title: 'Consultas', tabBarIcon: ({ color, size }) => <Ionicons name="calendar" color={String(color)} size={size} /> }} />
-      <Tabs.Screen name="ai" options={{ title: 'IA', tabBarIcon: ({ color, size }) => <Ionicons name="sparkles" color={String(color)} size={size} /> }} />
+      <Tabs.Screen name="ai" options={{ title: 'IA', tabBarIcon: ({ color, size }) => <Ionicons name="chatbubble-ellipses" color={String(color)} size={size} /> }} />
       <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={String(color)} size={size} /> }} />
       <Tabs.Screen name="health-passport" options={{ href: null }} />
       <Tabs.Screen name="emergency-settings" options={{ href: null }} />
