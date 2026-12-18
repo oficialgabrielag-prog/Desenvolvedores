@@ -27,6 +27,8 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/with-medlink-android-permissions",
+      "expo-router",
       [
         "expo-notifications",
         {
