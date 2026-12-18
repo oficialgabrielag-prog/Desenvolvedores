@@ -25,6 +25,11 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [publicRole,setPublicRole]=useState('');
+  const [publicBio,setPublicBio]=useState('');
+  const [publicProvince,setPublicProvince]=useState('');
+  const [publicMunicipality,setPublicMunicipality]=useState('');
+  const [publicAvatar,setPublicAvatar]=useState('');
 
   const loadProfile = useCallback(async () => {
     if (!supabase) {
@@ -96,6 +101,12 @@ export default function Profile() {
       return;
     }
 
+    const {data:publicSave,error:publicError}=await supabase.functions.invoke('medlink-social',{body:{action:'save_public_profile',avatar_url:publicAvatar,role:publicRole,bio:publicBio,province:publicProvince,municipality:publicMunicipality}});
+    if(publicError||publicSave?.error){
+      setSaving(false);
+      Alert.alert('Dados pessoais guardados','O perfil público não foi actualizado: '+(publicSave?.error??publicError?.message??'erro desconhecido'));
+      return;
+    }
     const { error: metadataError } = await supabase.auth.updateUser({
       data: { full_name: fullName, phone: mobile },
     });
@@ -216,7 +227,17 @@ export default function Profile() {
               style={s.input}
               maxLength={30}
             />
-            <Text style={s.emailNote}>O endereço de email não pode ser alterado nesta opção.</Text>
+            <Text style={s.inputLabel}>Função pública (opcional)</Text>
+            <TextInput value={publicRole} onChangeText={setPublicRole} placeholder="Ex.: Médico, Enfermeiro, Paciente" style={s.input} maxLength={100}/>
+            <Text style={s.inputLabel}>Biografia</Text>
+            <TextInput value={publicBio} onChangeText={setPublicBio} placeholder="Apresente-se brevemente" style={[s.input,{minHeight:72,textAlignVertical:'top'}]} multiline maxLength={500}/>
+            <Text style={s.inputLabel}>Província</Text>
+            <TextInput value={publicProvince} onChangeText={setPublicProvince} placeholder="Província" style={s.input} maxLength={100}/>
+            <Text style={s.inputLabel}>Município</Text>
+            <TextInput value={publicMunicipality} onChangeText={setPublicMunicipality} placeholder="Município" style={s.input} maxLength={100}/>
+            <Text style={s.inputLabel}>URL HTTPS da fotografia (opcional)</Text>
+            <TextInput value={publicAvatar} onChangeText={setPublicAvatar} placeholder="https://..." autoCapitalize="none" style={s.input} maxLength={1000}/>
+            <Text style={s.emailNote}>O endereço de email não pode ser alterado nesta opção. Os campos acima serão visíveis no seu perfil público.</Text>
             <Pressable style={[s.saveButton, saving && s.disabled]} onPress={saveProfile} disabled={saving}>
               {saving ? <ActivityIndicator color="white" /> : <Text style={s.saveButtonText}>Guardar alterações</Text>}
             </Pressable>
