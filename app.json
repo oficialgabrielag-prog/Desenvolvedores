@@ -19,7 +19,11 @@
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.WAKE_LOCK",
         "android.permission.BLUETOOTH"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/medlink-icon.png",
+        "backgroundColor": "#1769AA"
+      }
     },
     "plugins": [
       "expo-router",
@@ -38,7 +42,8 @@
     },
     "ios": {
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "O MEDLINK utiliza o microfone para permitir conversas de voz com o MEDLINK Brain."
+        "NSMicrophoneUsageDescription": "O MEDLINK utiliza o microfone para permitir conversas de voz com o MEDLINK Brain.",
+        "NSCameraUsageDescription": "O MEDLINK utiliza a câmara apenas durante videochamadas ou análises opcionais autorizadas pelo utilizador."
       },
       "bitcode": false
     },
@@ -52,6 +57,12 @@
       "eas": {
         "projectId": "f571ac90-f099-4bd0-b26c-5d4fc14d8343"
       }
+    },
+    "icon": "./assets/medlink-icon.png",
+    "splash": {
+      "image": "./assets/medlink-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
     }
   }
 }
