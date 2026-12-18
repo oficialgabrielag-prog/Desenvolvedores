@@ -1,3 +1,20 @@
+## Additional corpus review — 18 December 2026
+
+### Portuguese Public Domain (Portuguese-PD) — strongest current candidate, still pending validation
+
+- Dataset: https://huggingface.co/datasets/PleIAs/Portuguese-PD
+- Dataset card reports 7,840 titles and approximately 672,197,538 words, assembled from Internet Archive and European national-library / cultural-heritage sources.
+- The collection states that it retained titles published before 1884 and asserts that the collection is in the public domain in all regions. It explicitly targets use in language-model training and republication.
+- Important limitations: historical Portuguese, not representative of contemporary Angolan Portuguese; likely spelling, vocabulary, OCR and domain biases. The Hugging Face dataset viewer currently reports a Parquet/schema/row-group generation error, so successful loading through that viewer is not confirmed.
+- Rights caveat: the public-domain assertion is the dataset publisher's statement, not an independent legal opinion. Preserve the exact dataset revision and source-level provenance; review the applicability of the underlying works' copyright status before production use.
+- Decision: **candidate only; not downloaded, not approved, not used for training**. A small, bounded acquisition/inspection is the next technical step, subject to storage and compute limits.
+
+### Other sources checked in this review
+
+- Pessoana: 84 Portuguese/Brazilian classic works; CC BY-SA 4.0; attribution required; historical literary bias. Candidate only, not downloaded or approved. Review implications for derived weights and deployment before use.
+- Jabuticaba: dataset card reports about 669 GB / 139 billion tokens and CC BY-SA 4.0, with gated access. It aggregates many source corpora and domains; its card describes commercial intent but lists source datasets with their own licenses. Do not treat the compilation license or commercial-use statement as automatic clearance of every underlying source. Not selected for acquisition.
+- Carolina: large contemporary Brazilian Portuguese corpus, but its official terms say documents have multiple source licenses and must be assessed individually; its corpus header is CC BY-NC-SA 4.0. Not approved as a whole-corpus training source.
+
 ## Additional Portuguese corpus candidate — Pessoana (review required)
 
 - Dataset: https://huggingface.co/datasets/vreabernardo/pessoana
