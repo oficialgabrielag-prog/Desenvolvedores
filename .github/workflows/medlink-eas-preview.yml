@@ -107,4 +107,4 @@ jobs:
           CI: "1"
         run: npx eas-cli@latest build --platform android --profile preview --non-interactive
 
-# Final MEDLINK preview after camera-permission settings and full social, notification and admin integration.
+# Rebuild MEDLINK 1.0.2 after audit fixes: microphone manifest, internal navigation, profile scrolling and admin authentication.
