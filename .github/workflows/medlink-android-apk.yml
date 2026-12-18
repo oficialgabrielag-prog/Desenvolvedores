@@ -55,7 +55,10 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools;platforms;android-35;build-tools;35.0.0'
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
           log-accepted-android-sdk-licenses: false
 
       - name: Install JavaScript dependencies
@@ -70,7 +73,7 @@ jobs:
         run: |
           test -n "$EXPO_PUBLIC_SUPABASE_URL"
           test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || {
-            echo "::error::Missing GitHub repository variable EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+            echo "::error::Missing public Supabase publishable key"
             exit 1
           }
 
