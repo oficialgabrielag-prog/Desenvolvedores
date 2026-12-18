@@ -9,6 +9,10 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
 _ALLOWED_TRAINING_LICENSES = {"CC0-1.0", "CC-BY-4.0"}
+_CANONICAL_LICENSE_URLS = {
+    "CC0-1.0": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/",
+}
 
 
 _REQUIRED_FIELDS = {
@@ -78,6 +82,14 @@ def validate_manifest(manifest_path: str | Path) -> tuple[dict, Path]:
 
     _https_url(manifest["source_url"], "source_url")
     _https_url(manifest["license_url"], "license_url")
+    if (
+        manifest["license_url"].rstrip("/") !=
+        _CANONICAL_LICENSE_URLS[manifest["license_spdx"]].rstrip("/")
+        if isinstance(manifest["license_spdx"], str)
+        and manifest["license_spdx"] in _ALLOWED_TRAINING_LICENSES
+        else True
+    ):
+        raise ValueError("training blocked: license_url does not match license_spdx")
     _https_url(
         manifest["training_permission_evidence_url"],
         "training_permission_evidence_url",
