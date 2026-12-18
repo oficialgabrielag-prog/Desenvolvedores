@@ -35,7 +35,15 @@
         }
       ],
       "@livekit/react-native-expo-plugin",
-      "@config-plugins/react-native-webrtc"
+      "@config-plugins/react-native-webrtc",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O MEDLINK só acede às suas fotografias quando escolher anexar uma imagem.",
+          "cameraPermission": "O MEDLINK só utiliza a câmara quando autorizar e tocar em Capturar.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
