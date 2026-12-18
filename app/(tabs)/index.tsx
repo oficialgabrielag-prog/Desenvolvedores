@@ -35,7 +35,7 @@ export default function Home() {
       <Text style={s.caption}>Como podemos cuidar melhor de si hoje?</Text>
       <Pressable
         style={s.alert}
-        onPress={() => Alert.alert('Emergência', 'Em caso de perigo imediato, contacte os serviços de emergência locais ou dirija-se à unidade de saúde mais próxima. O MEDLINK não substitui os serviços de emergência.')}
+        onPress={() => router.push('/(tabs)/emergency-settings' as any)}
       >
         <Ionicons name="alert-circle" size={27} color="white" />
         <View style={{ flex: 1 }}>
