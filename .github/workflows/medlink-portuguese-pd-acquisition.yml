@@ -1,0 +1,91 @@
+name: MEDLINK Portuguese-PD bounded acquisition
+
+on:
+  push:
+    branches:
+      - medlink-ai-lab
+    paths:
+      - ".github/workflows/medlink-portuguese-pd-acquisition.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medlink-portuguese-pd-acquisition
+  cancel-in-progress: false
+
+jobs:
+  acquire:
+    name: Acquire bounded sample into quarantine
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout MEDLINK AI Lab branch
+        uses: actions/checkout@v4
+        with:
+          ref: medlink-ai-lab
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run bounded Portuguese-PD acquisition
+        id: acquire
+        shell: bash
+        run: |
+          set +e
+          mkdir -p ai-lab/data/quarantine/portuguese_pd
+          python ai-lab/medlink_brain/acquire_portuguese_pd_sample.py \
+            --output-dir ai-lab/data/quarantine/portuguese_pd \
+            --max-rows 100 \
+            --max-text-bytes 2000000 \
+            > ai-lab/data/quarantine/portuguese_pd/acquisition_stdout.log \
+            2> ai-lab/data/quarantine/portuguese_pd/acquisition_stderr.log
+          result=$?
+          set -e
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+          if [ "$result" -ne 0 ]; then
+            python - "$result" <<'PY'
+          import json
+          import sys
+          from datetime import UTC, datetime
+          from pathlib import Path
+
+          output = Path("ai-lab/data/quarantine/portuguese_pd")
+          error_log = output / "acquisition_stderr.log"
+          report = {
+              "status": "acquisition_failed",
+              "exit_code": int(sys.argv[1]),
+              "recorded_at": datetime.now(UTC).isoformat(),
+              "source": "PleIAs/Portuguese-PD",
+              "sample_text_uploaded": False,
+              "details": error_log.read_text(encoding="utf-8", errors="replace")[-12000:],
+              "training_allowed": False,
+          }
+          (output / "acquisition_failure.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+              encoding="utf-8",
+          )
+          PY
+          fi
+
+      - name: Upload audit-only artifact (no corpus text or row metadata)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medlink-portuguese-pd-audit
+          path: |
+            ai-lab/data/quarantine/portuguese_pd/acquisition_report.json
+            ai-lab/data/quarantine/portuguese_pd/acquisition_failure.json
+            ai-lab/data/quarantine/portuguese_pd/acquisition_stdout.log
+            ai-lab/data/quarantine/portuguese_pd/acquisition_stderr.log
+          if-no-files-found: warn
+          retention-days: 3
+
+      - name: Mark failed acquisition
+        if: steps.acquire.outputs.exit_code != '0'
+        run: |
+          echo "The bounded acquisition failed. See the audit-only artifact."
+          exit 1
