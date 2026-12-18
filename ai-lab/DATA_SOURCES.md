@@ -1,3 +1,12 @@
+## Additional Portuguese corpus candidate — Pessoana (review required)
+
+- Dataset: https://huggingface.co/datasets/vreabernardo/pessoana
+- Described as 84 public-domain works of Portuguese and Brazilian classic literature; Portuguese (pt), pre-1990 orthography; prose and poetry.
+- Dataset card reports 19,161,545 characters total, with document-level train/validation/test splits, and 582,428 rows / 39.5 MB on the dataset listing.
+- Dataset card states the compilation is distributed under CC BY-SA 4.0 and asks for attribution to Projecto Adamastor and original authors. The underlying works are described as public domain by age.
+- Potentially useful for a small character/byte-level Portuguese language-model experiment, but literary and historically biased; it is not contemporary Angolan Portuguese and is not medical knowledge.
+- Status: candidate only. Not downloaded, not approved, not in training. Before acquisition/training, retain the exact revision SHA, inspect metadata and source attributions, and assess CC BY-SA 4.0 implications for model weights and intended deployment.
+
 ## Acquisition result — 18 December 2026
 
 The user supplied the official `sentences_CC0.tar.bz2` archive. The archive was successfully opened as bzip2-compressed tar and its only member, `sentences_CC0.csv`, was read as UTF-8 TSV with fields: sentence ID, language code, text, last-modified timestamp.
