@@ -82,14 +82,6 @@ def validate_manifest(manifest_path: str | Path) -> tuple[dict, Path]:
 
     _https_url(manifest["source_url"], "source_url")
     _https_url(manifest["license_url"], "license_url")
-    if (
-        manifest["license_url"].rstrip("/") !=
-        _CANONICAL_LICENSE_URLS[manifest["license_spdx"]].rstrip("/")
-        if isinstance(manifest["license_spdx"], str)
-        and manifest["license_spdx"] in _ALLOWED_TRAINING_LICENSES
-        else True
-    ):
-        raise ValueError("training blocked: license_url does not match license_spdx")
     _https_url(
         manifest["training_permission_evidence_url"],
         "training_permission_evidence_url",
@@ -115,6 +107,11 @@ def validate_manifest(manifest_path: str | Path) -> tuple[dict, Path]:
             "training blocked: license_spdx must be CC0-1.0 or CC-BY-4.0; "
             "ShareAlike, NonCommercial, and unknown licenses are not permitted"
         )
+    if (
+        manifest["license_url"].rstrip("/")
+        != _CANONICAL_LICENSE_URLS[license_spdx].rstrip("/")
+    ):
+        raise ValueError("training blocked: license_url does not match license_spdx")
     if manifest["source_level_rights_verified"] is not True:
         raise ValueError("training blocked: source_level_rights_verified must be true for all underlying works")
     if manifest["training_use_permitted"] is not True:
