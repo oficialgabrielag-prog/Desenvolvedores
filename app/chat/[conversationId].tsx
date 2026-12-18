@@ -25,8 +25,8 @@ export default function PrivatePatientChat() {
       .select('id,patient_id,professional_user_id').eq('id', conversationId).maybeSingle();
     if (conversationError || !conversation) { setLoading(false); Alert.alert('Conversa indisponível', 'Não tem acesso a esta conversa privada.'); return; }
     const recipientId = conversation.patient_id === auth.user.id ? conversation.professional_user_id : conversation.patient_id;
-    const { data: profile } = await supabase.from('profiles').select('full_name').eq('id', recipientId).maybeSingle();
-    setRecipientName(profile?.full_name || 'Utilizador MEDLINK');
+    const { data: resolved } = await supabase.functions.invoke('medlink-social', { body: { action: 'resolve_profiles', user_ids: [recipientId] } });
+    setRecipientName(resolved?.names?.[recipientId] || 'Membro MEDLINK');
     const { data, error } = await supabase.from('health_private_messages').select('id,conversation_id,sender_id,content,created_at')
       .eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(200);
     if (error) Alert.alert('Chat indisponível', 'Não foi possível carregar as mensagens.');
