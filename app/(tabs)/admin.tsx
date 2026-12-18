@@ -13,7 +13,7 @@ type Professional = {
 type Facility = { id: string; name: string; facility_type: string; province: string; municipality: string; address: string | null; phone: string | null; document_storage_path: string | null; credential_type: string | null; registration_number: string | null };
 type Appointment = { id: string; professional_id: string | null; facility_id: string | null; requested_at: string };
 type Plan = { id:string; name:string; code:string; audience:string; description:string; price_aoa:number; duration_days:number; is_active:boolean; features:string[] };
-type Payment = { id:string; user_id:string; plan_name:string; amount_aoa:number; payment_method:string; payer_phone:string; transaction_reference:string; created_at:string; profile?:{full_name:string;phone:string|null}|null };
+type Payment = { id:string; user_id:string; plan_name:string; amount_aoa:number; payment_method:string; payer_phone:string; transaction_reference:string; created_at:string; whatsapp_sent_at:string|null; profile?:{full_name:string;phone:string|null}|null };
 type Dashboard = { pending_professionals: Professional[]; pending_facilities: Facility[]; pending_appointments: Appointment[]; pending_payments:Payment[]; plans:Plan[]; billing:{commission_percent:number;active_subscriptions:number;approved_payments:number} };
 
 const empty: Dashboard = { pending_professionals: [], pending_facilities: [], pending_appointments: [], pending_payments:[], plans:[], billing:{commission_percent:10,active_subscriptions:0,approved_payments:0} };
