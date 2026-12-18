@@ -70,7 +70,7 @@ Deno.serve(async (req: Request) => {
 
     const roomName = `medlink-${user.id}-${crypto.randomUUID()}`;
     const participantToken = await signJwt(apiKey, apiSecret, user.id, roomName);
-    return json({ server_url: LIVEKIT_URL, participant_token: participantToken, room_name: roomName }, 201);
+    return json({ server_url: LIVEKIT_URL, participant_token: participantToken, room_name: roomName }, 200);
   } catch (_error) {
     return json({ error: "Não foi possível iniciar a sessão de voz." }, 500);
   }
