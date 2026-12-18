@@ -30,13 +30,13 @@ export default function TabsLayout() {
       <Tabs.Screen name="appointments" options={{ title: 'Agenda', tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" color={String(color)} size={27} /> }} />
       <Tabs.Screen name="ai" options={{ title: 'IA', tabBarIcon: ({ color, size }) => <Ionicons name="chatbubble-ellipses-outline" color={String(color)} size={27} /> }} />
       <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" color={String(color)} size={27} /> }} />
-      <Tabs.Screen name="health-passport" options={{ href: null }} />
-      <Tabs.Screen name="emergency-settings" options={{ href: null }} />
-      <Tabs.Screen name="provider-appointments" options={{ href: null }} />
-      <Tabs.Screen name="admin" options={{ href: null }} />
-      <Tabs.Screen name="plans" options={{ href: null }} />
-      <Tabs.Screen name="people" options={{ href: null }} />
-      <Tabs.Screen name="notifications" options={{ href: null }} />
+      <Tabs.Screen name="health-passport" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="emergency-settings" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="provider-appointments" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="admin" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="plans" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="people" options={{ tabBarButton: () => null }} />
+      <Tabs.Screen name="notifications" options={{ tabBarButton: () => null }} />
     </Tabs>
   );
 }
