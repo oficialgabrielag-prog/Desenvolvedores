@@ -197,3 +197,31 @@ Policy applied: only CC0 or Creative Commons Attribution (CC BY) sources with an
 ### Decision and next gate
 
 No new corpus was acquired or approved in this screening. The LegalPT and PT-BR academic/SciELO collections are leads for source-level rights review only; their dataset-card license labels do not by themselves authorize every record. No training is permitted. Priority remains finding a source with contemporary Angolan or African Portuguese and explicit CC0/CC BY training rights. Any future bounded sample must remain in quarantine, preserve exact revision and source metadata, apply privacy/health screening, and undergo human review before a manifest can be approved.
+
+
+## Strict training-license gate implemented — 18 December 2026
+
+The validator now allows only these SPDX identifiers for the current training phase:
+
+- `CC0-1.0`
+- `CC-BY-4.0`
+
+A dataset manifest must additionally prove all of the following before a training command can use it:
+
+- `rights_confirmed=true`;
+- `source_level_rights_verified=true`, covering the underlying documents and not merely the aggregate's README or repository badge;
+- `training_use_permitted=true`, supported by an HTTPS evidence URL;
+- `personal_data=false` and `health_data=false`;
+- `review_status=approved` after human review;
+- a non-empty `attribution_statement` whenever the license is CC BY 4.0;
+- a corpus stored under `data/approved/` whose SHA-256 matches the manifest.
+
+CC BY-SA, CC BY-NC, ODC-By, and unknown identifiers are rejected by the code gate. This is an allowlist, not a conclusion that every CC0 or CC BY-labelled repository is automatically safe: underlying work rights, privacy, source terms, attribution, and explicit model-training permission still need to be verified.
+
+### Disposition of recently screened candidates
+
+- **LegalPT:** no whole-corpus acquisition or training. Its six upstream corpora require source-by-source rights review; the aggregate's license metadata is not sufficient to clear every source.
+- **PT-BR Academic Corpus:** not approved. The dataset combines CAPES theses/dissertations and SciELO abstracts/books. Source-level and document-level training rights must be established before acquisition.
+- **PT-BR SciELO Articles:** not approved as a whole. The dataset publisher notes that individual articles may use CC BY-NC variants; any future use must filter and verify eligible article-level licenses and preserve DOI attribution. No source text was acquired in this screening step.
+
+No new corpus has been approved and no MEDLINK Brain training was started by this change.
