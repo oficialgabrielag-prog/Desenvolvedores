@@ -58,7 +58,7 @@ Deno.serve(async (req: Request) => {
   const apiKey = Deno.env.get("LIVEKIT_API_KEY");
   const apiSecret = Deno.env.get("LIVEKIT_API_SECRET");
   if (!supabaseUrl || !anonKey) return json({ error: "Autenticação do servidor indisponível." }, 503);
-  if (!apiKey || !apiSecret) return json({ error: "LiveKit ainda não foi configurado no servidor." }, 503);
+  if (!apiKey || !apiSecret) return json({ error: "Configuração incompleta no Supabase: faltam LIVEKIT_API_KEY e/ou LIVEKIT_API_SECRET. O administrador deve configurar estas duas variáveis para activar texto e voz." }, 503);
 
   try {
     const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
