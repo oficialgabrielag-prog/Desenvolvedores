@@ -23,7 +23,7 @@ export default function AdminScreen() {
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [planEdits,setPlanEdits]=useState<Record<string,{price:string;days:string;active:boolean}>>({});
+  const [planEdits,setPlanEdits]=useState<Record<string,{price:string;days:string;active:boolean;features:string}>>({});
   const [commission,setCommission]=useState('10');
 
   const load = useCallback(async () => {
@@ -42,7 +42,7 @@ export default function AdminScreen() {
       plans: Array.isArray(response?.plans) ? response.plans : [],
       billing: response?.billing ?? {commission_percent:10,active_subscriptions:0,approved_payments:0},
     });
-    setPlanEdits(Object.fromEntries((response?.plans ?? []).map((p:Plan)=>[p.id,{price:String(p.price_aoa),days:String(p.duration_days),active:p.is_active}])));
+    setPlanEdits(Object.fromEntries((response?.plans ?? []).map((p:Plan)=>[p.id,{price:String(p.price_aoa),days:String(p.duration_days),active:p.is_active,features:(p.features??[]).join(String.fromCharCode(10))}])));
     setCommission(String(response?.billing?.commission_percent ?? 10));
     setLoading(false);
   }, []);
@@ -82,7 +82,7 @@ export default function AdminScreen() {
   }
   async function savePlan(plan:Plan) {
     const edit=planEdits[plan.id]; if(!edit)return;
-    await act(plan.id,{action:'update_plan',plan_id:plan.id,price_aoa:edit.price,duration_days:edit.days,is_active:String(edit.active),description:plan.description},'Plano actualizado.');
+    await act(plan.id,{action:'update_plan',plan_id:plan.id,price_aoa:edit.price,duration_days:edit.days,is_active:String(edit.active),description:plan.description,features:edit.features},'Plano actualizado.');
   }
   async function saveCommission() {
     await act('commission',{action:'update_commission',commission_percent:commission},'Comissão actualizada.');
@@ -137,7 +137,7 @@ export default function AdminScreen() {
             <Text style={s.document}>Subscrições activas: {data.billing.active_subscriptions} · Pagamentos aprovados: {data.billing.approved_payments}</Text>
           </View>
           {data.plans.map(plan=>{
-            const edit=planEdits[plan.id]??{price:String(plan.price_aoa),days:String(plan.duration_days),active:plan.is_active};
+            const edit=planEdits[plan.id]??{price:String(plan.price_aoa),days:String(plan.duration_days),active:plan.is_active,features:(plan.features??[]).join(String.fromCharCode(10))};
             return <View key={plan.id} style={s.card}>
               <Text style={s.cardTitle}>{plan.name}</Text>
               <Text style={s.meta}>{plan.audience==='professional'?'Profissional':plan.audience==='clinic'?'Clínica':'Hospital'} · {plan.features?.length??0} ferramentas incluídas</Text>
@@ -149,7 +149,9 @@ export default function AdminScreen() {
                 <Ionicons name={edit.active?'checkbox':'square-outline'} size={18} color={theme.colors.blue}/>
                 <Text style={s.meta}>{edit.active?'Plano disponível para compra':'Plano desactivado'}</Text>
               </Pressable>
-              {(plan.features??[]).map((feature,i)=><Text key={i} style={s.document}>• {feature}</Text>)}
+              <Text style={s.inputLabel}>Ferramentas incluídas (uma por linha)</Text>
+              <TextInput value={edit.features} onChangeText={v=>setPlanEdits(old=>({...old,[plan.id]:{...edit,features:v}}))} multiline numberOfLines={5} textAlignVertical="top" style={[s.input,{minHeight:100}]}/>
+              
               <Pressable onPress={()=>void savePlan(plan)} disabled={!!working} style={[s.button,s.approve,{marginTop:12}]}><Text style={[s.buttonText,{color:'white'}]}>Guardar plano</Text></Pressable>
             </View>;
           })}
