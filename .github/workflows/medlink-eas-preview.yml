@@ -35,6 +35,9 @@ jobs:
             npm install --include=dev --no-audit --no-fund
           fi
 
+      - name: Diagnose Android Expo prebuild
+        run: npx expo prebuild --platform android --no-install --non-interactive
+
       - name: Link or create EAS project under konectaonline
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
