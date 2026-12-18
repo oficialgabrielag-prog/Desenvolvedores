@@ -107,4 +107,4 @@ jobs:
           CI: "1"
         run: npx eas-cli@latest build --platform android --profile preview --non-interactive
 
-# Rebuild preview after MEDLINK Brain, camera and inbox updates.
+# Final preview build after MEDLINK Brain, camera, inbox and payments fixes.
