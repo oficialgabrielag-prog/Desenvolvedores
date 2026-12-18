@@ -17,6 +17,10 @@ on:
       - eas.json
       - tsconfig.json
 
+concurrency:
+  group: medlink-preview-apk
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
