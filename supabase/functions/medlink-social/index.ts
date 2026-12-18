@@ -108,6 +108,73 @@ Deno.serve(async(req:Request)=>{
   if(error||!created)return json({error:"Não foi possível abrir a conversa privada."},500);
   return json({conversation_id:created.id});
  }
+ if(action==="list_suggestions"){
+  const kind=String(body.kind??"people");
+  const term=String(body.query??"").trim().replace(/[,%()]/g," ").replace(/\\s+/g," ").slice(0,80);
+  const {data:relations,error:relError}=await db.from("medlink_friend_requests").select("requester_id,addressee_id,status").or("requester_id.eq."+userId+",addressee_id.eq."+userId).in("status",["pending","accepted"]);
+  if(relError)return json({error:"Não foi possível carregar relações."},500);
+  const excluded=new Set<string>([userId]);
+  for(const r of relations??[])excluded.add(r.requester_id===userId?r.addressee_id:r.requester_id);
+  const [{data:blocks,error:blockError},{data:dismissals,error:dismissError}]=await Promise.all([
+   db.from("medlink_user_blocks").select("blocked_user_id").eq("blocker_id",userId),
+   db.from("medlink_suggestion_dismissals").select("dismissed_user_id").eq("user_id",userId)
+  ]);
+  if(blockError||dismissError)return json({error:"Não foi possível filtrar sugestões."},500);
+  for(const r of blocks??[])excluded.add(r.blocked_user_id);
+  for(const r of dismissals??[])excluded.add(r.dismissed_user_id);
+  const {data:profiles,error}=await db.from("profiles").select("id,full_name").neq("id",userId).ilike("full_name",term?"%"+term+"%":"%").order("full_name").limit(100);
+  if(error)return json({error:"Não foi possível carregar sugestões."},500);
+  const candidates=(profiles??[]).filter((p:any)=>!excluded.has(p.id));
+  const ids=candidates.map((p:any)=>p.id);
+  const {data:publicRows}=ids.length?await db.from("medlink_public_profiles").select("user_id,avatar_url,role,bio,province,municipality").in("user_id",ids):{data:[]};
+  const publicMap=new Map((publicRows??[]).map((p:any)=>[p.user_id,p]));
+  const names=await displayNames(ids);
+  const people=candidates.map((p:any)=>{
+   const extra:any=publicMap.get(p.id)??{};
+   return {id:p.id,name:names[p.id]??"Membro MEDLINK",avatar_url:extra.avatar_url??null,role:extra.role??null,bio:extra.bio??null,province:extra.province??null,municipality:extra.municipality??null};
+  }).filter((p:any)=>kind!=="professionals"||!!p.role);
+  return json({people});
+ }
+ if(action==="save_public_profile"){
+  const value=(v:unknown,max:number)=>typeof v==="string"?v.trim().slice(0,max):null;
+  const avatar=value(body.avatar_url,1000),role=value(body.role,100),bio=value(body.bio,500),province=value(body.province,100),municipality=value(body.municipality,100);
+  if(avatar&&!avatar.startsWith("https://"))return json({error:"A fotografia deve usar um endereço HTTPS."},400);
+  const {error}=await db.from("medlink_public_profiles").upsert({user_id:userId,avatar_url:avatar||null,role:role||null,bio:bio||null,province:province||null,municipality:municipality||null,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  if(error)return json({error:"Não foi possível guardar o perfil público."},500);
+  return json({success:true});
+ }
+ if(action==="get_public_profile"){
+  const target=String(body.user_id??"");
+  if(!target)return json({error:"Perfil inválido."},400);
+  const [{data:base},{data:extra}]=await Promise.all([
+   db.from("profiles").select("id,full_name").eq("id",target).maybeSingle(),
+   db.from("medlink_public_profiles").select("user_id,avatar_url,role,bio,province,municipality").eq("user_id",target).maybeSingle()
+  ]);
+  if(!base)return json({error:"Perfil não encontrado."},404);
+  const names=await displayNames([target]);
+  return json({profile:{id:target,name:names[target]??"Membro MEDLINK",...(extra??{})}});
+ }
+ if(action==="dismiss_suggestion"){
+  const target=String(body.user_id??"");
+  if(!target||target===userId)return json({error:"Utilizador inválido."},400);
+  const {error}=await db.from("medlink_suggestion_dismissals").upsert({user_id:userId,dismissed_user_id:target},{onConflict:"user_id,dismissed_user_id"});
+  if(error)return json({error:"Não foi possível dispensar a sugestão."},500);
+  return json({success:true});
+ }
+ if(action==="block_user"){
+  const target=String(body.user_id??"");
+  if(!target||target===userId)return json({error:"Utilizador inválido."},400);
+  const {error}=await db.from("medlink_user_blocks").upsert({blocker_id:userId,blocked_user_id:target},{onConflict:"blocker_id,blocked_user_id"});
+  if(error)return json({error:"Não foi possível bloquear este utilizador."},500);
+  return json({success:true});
+ }
+ if(action==="unblock_user"){
+  const target=String(body.user_id??"");
+  if(!target)return json({error:"Utilizador inválido."},400);
+  const {error}=await db.from("medlink_user_blocks").delete().eq("blocker_id",userId).eq("blocked_user_id",target);
+  if(error)return json({error:"Não foi possível desbloquear este utilizador."},500);
+  return json({success:true});
+ }
  if(action==="mark_notification_read"){
   const id=String(body.notification_id??"");
   const {error}=await db.from("medlink_notifications").update({read_at:new Date().toISOString()}).eq("id",id).eq("user_id",userId);
