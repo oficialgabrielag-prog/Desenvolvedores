@@ -159,14 +159,15 @@ export default function Appointments() {
   }
 
   async function cancelRequest(id: string) {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     Alert.alert('Cancelar pedido', 'Tem a certeza de que pretende cancelar este pedido?', [
       { text: 'Manter', style: 'cancel' },
       {
         text: 'Cancelar pedido',
         style: 'destructive',
         onPress: async () => {
-          const { data, error } = await supabase
+          const { data, error } = await client
             .from('appointment_requests')
             .update({ status: 'cancelled' })
             .eq('id', id)
