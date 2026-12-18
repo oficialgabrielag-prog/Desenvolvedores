@@ -77,7 +77,7 @@ export default function RootLayout() {
       if ((data?.type === 'chat_message' || data?.type === 'incoming_call') && typeof data.conversation_id === 'string') {
         const mode = data.mode === 'video' ? 'video' : 'voice';
         if (data.type === 'incoming_call') {
-          router.push({ pathname: '/call/[conversationId]', params: { conversationId: data.conversation_id, mode } } as never);
+          router.push({ pathname: '/call/[conversationId]', params: { conversationId: data.conversation_id, mode, incoming: 'true' } } as never);
           return;
         }
         router.push({ pathname: '/chat/[conversationId]', params: { conversationId: data.conversation_id } } as never);
