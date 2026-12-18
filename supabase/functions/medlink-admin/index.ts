@@ -131,9 +131,9 @@ Deno.serve(async(req:Request)=>{
   return json({success:true,result});
  }
  if(action==='update_plan'){
-  const id=String(payload.plan_id??''),price=Number(payload.price_aoa),days=Number(payload.duration_days),active=payload.is_active===true||String(payload.is_active)==='true',description=String(payload.description??'').slice(0,500);
+  const id=String(payload.plan_id??''),price=Number(payload.price_aoa),days=Number(payload.duration_days),active=payload.is_active===true||String(payload.is_active)==='true',description=String(payload.description??'').slice(0,500),features=Array.isArray(payload.features)?payload.features.map((v:unknown)=>String(v).trim()).filter((v:string)=>v.length>0).slice(0,20):String(payload.features??'').split(String.fromCharCode(10)).map((v:string)=>v.trim()).filter((v:string)=>v.length>0).slice(0,20);
   if(!id||!Number.isInteger(price)||price<0||price>100000000||!Number.isInteger(days)||days<1||days>366)return json({error:'Preço ou duração inválidos.'},400);
-  const {data,error}=await admin.from('medlink_subscription_plans').update({price_aoa:price,duration_days:days,is_active:active,description,updated_at:new Date().toISOString()}).eq('id',id).select('id').maybeSingle();
+  const {data,error}=await admin.from('medlink_subscription_plans').update({price_aoa:price,duration_days:days,is_active:active,description,features,updated_at:new Date().toISOString()}).eq('id',id).select('id').maybeSingle();
   if(error||!data)return json({error:'Não foi possível actualizar o plano.'},500);
   return json({success:true});
  }
