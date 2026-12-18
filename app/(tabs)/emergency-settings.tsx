@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, StyleS
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { registerPushDevice } from '@/lib/push';
 
 type Contact = { id: string; contact_name: string; phone: string; relationship: string | null; is_primary: boolean };
 type Preferences = { appointment_updates: boolean; health_reminders: boolean; product_updates: boolean };
@@ -101,7 +102,8 @@ export default function EmergencySettings() {
     if (authError || !auth.user) { setPrefs(previous); setSavingKey(null); Alert.alert('Sessão necessária', 'Entre novamente.'); return; }
     const { error } = await client.from('notification_preferences').upsert({ user_id: auth.user.id, ...next }, { onConflict: 'user_id' });
     setSavingKey(null);
-    if (error) { setPrefs(previous); Alert.alert('Erro', 'Não foi possível guardar a preferência.'); }
+    if (error) { setPrefs(previous); Alert.alert('Erro', 'Não foi possível guardar a preferência.'); return; }
+    if (value) await registerPushDevice(auth.user.id);
   }
 
   return <View style={s.page}>
