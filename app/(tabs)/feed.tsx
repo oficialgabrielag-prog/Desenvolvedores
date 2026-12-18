@@ -27,7 +27,7 @@ export default function HealthFeed() {
     if (!auth.user) { setLoading(false); return; }
     setUserId(auth.user.id);
     const [postResult, proResult] = await Promise.all([
-      supabase.from('health_feed_posts').select('id,author_id,content,created_at').order('created_at', { ascending: false }).limit(50),
+      supabase.from('health_feed_posts').select('id,author_id,content,created_at').eq('moderation_status','visible').order('created_at', { ascending: false }).limit(50),
       supabase.from('health_professionals').select('id').eq('applicant_user_id', auth.user.id).eq('status', 'active').not('verified_at', 'is', null).limit(1),
     ]);
     if (postResult.error) {
