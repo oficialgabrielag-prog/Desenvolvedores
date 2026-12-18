@@ -20,6 +20,7 @@ export default function Home() {
     { icon: 'medkit-outline', title: 'Unidades de saúde', subtitle: 'Consultar hospitais e clínicas', path: '/(tabs)/services' },
     { icon: 'calendar-outline', title: 'Consultas', subtitle: 'Solicitar e acompanhar pedidos', path: '/(tabs)/appointments' },
     { icon: 'chatbubbles-outline', title: 'Mensagens', subtitle: 'Conversas privadas com profissionais e pacientes', path: '/(tabs)/messages' },
+    { icon: 'people-outline', title: 'Pessoas e amizades', subtitle: 'Pesquisar membros e criar ligações', path: '/(tabs)/people' },
     { icon: 'card-outline', title: 'Planos e pagamentos', subtitle: 'Subscrições e activação manual', path: '/(tabs)/plans' },
     { icon: 'clipboard-outline', title: 'Painel do profissional', subtitle: 'Gerir pedidos de consulta (perfis verificados)', path: '/(tabs)/provider-appointments' },
   ] as const;
@@ -31,9 +32,14 @@ export default function Home() {
           <Text style={s.brand}>MEDLINK</Text>
           <Text style={s.small}>SAÚDE MAIS PERTO DE SI</Text>
         </View>
-        <Pressable style={s.avatar} onPress={() => router.push('/(tabs)/profile')}>
-          <Ionicons name="person" size={19} color={theme.colors.blue} />
-        </Pressable>
+        <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
+          <Pressable style={s.avatar} onPress={() => router.push('/(tabs)/notifications' as any)} accessibilityRole="button" accessibilityLabel="Abrir notificações">
+            <Ionicons name="notifications-outline" size={21} color={theme.colors.blue} />
+          </Pressable>
+          <Pressable style={s.avatar} onPress={() => router.push('/(tabs)/profile')}>
+            <Ionicons name="person" size={21} color={theme.colors.blue} />
+          </Pressable>
+        </View>
       </View>
       <Text style={s.hello}>Olá{first ? ', ' + first : ''} 👋</Text>
       <Text style={s.caption}>Como podemos cuidar melhor de si hoje?</Text>
