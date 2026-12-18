@@ -191,7 +191,7 @@ Policy applied: only CC0 or Creative Commons Attribution (CC BY) sources with an
 
 - **Corpus PT-BR v1** — declares ODC-By 1.0, not CC0 or CC BY. It is also a mixed real/synthetic compilation whose synthetic subset may carry upstream model-output terms. Not selected under the approved policy. Source: https://huggingface.co/datasets/BrunoN-Dev/corpus-ptbr-v1
 - **Carolina** — its documentation describes multiple document-level licenses and a CC BY-NC-SA 4.0 corpus header. Not eligible as a whole-corpus source. Source: https://corpuscarolina.ime.usp.br/en/docs
-- **GigaVerbo-Text-Filter** — its own source list combines OSCAR CC0, Legal Portuguese CC BY 4.0, and other non-compatible licenses. A mixed-source aggregate cannot be approved as a whole without isolating and verifying eligible records and upstream rights. Source: https://hugg.ing/datasets/TucanoBR/GigaVerbo-Text-Filter
+- **GigaVerbo-Text-Filter** — its own source list combines OSCAR CC0, Legal Portuguese CC BY 4.0, and other non-compatible licenses. A mixed-source aggregate cannot be approved as a whole without isolating and verifying eligible records and upstream rights. Source: https://huggingface.co/datasets/TucanoBR/GigaVerbo-Text-Filter
 - **Corpus do Português** — includes Angola-relevant material, but the surfaced access terms are research-oriented and no explicit MEDLINK model-training permission has been established. Do not acquire until the provider confirms the rights in writing.
 
 ### Decision and next gate
