@@ -68,7 +68,8 @@ export default function ProviderAppointments() {
   useEffect(() => { void load(); }, [load]);
 
   async function decide(item: Request, decision: 'confirmed' | 'rejected') {
-    if (!supabase) return;
+    const client = supabase;
+    if (!client) return;
     const action = decision === 'confirmed' ? 'confirmar' : 'recusar';
     Alert.alert(action === 'confirmar' ? 'Confirmar consulta' : 'Recusar pedido', 'Pretende ' + action + ' este pedido?', [
       { text: 'Voltar', style: 'cancel' },
@@ -77,7 +78,7 @@ export default function ProviderAppointments() {
         style: decision === 'rejected' ? 'destructive' : 'default',
         onPress: async () => {
           setWorking(item.id);
-          const { data, error } = await supabase.functions.invoke('medlink-provider', {
+          const { data, error } = await client.functions.invoke('medlink-provider', {
             body: { action: 'set_appointment_status', appointment_id: item.id, decision },
           });
           setWorking(null);
