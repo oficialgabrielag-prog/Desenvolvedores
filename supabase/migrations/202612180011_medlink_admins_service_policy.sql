@@ -1,0 +1,2 @@
+drop policy if exists medlink_admins_service_role_only on private.medlink_admins;
+create policy medlink_admins_service_role_only on private.medlink_admins for all to service_role using (true) with check (true);
