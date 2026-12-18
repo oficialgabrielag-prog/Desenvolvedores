@@ -1,3 +1,22 @@
+## Acquisition result — 18 December 2026
+
+The user supplied the official `sentences_CC0.tar.bz2` archive. The archive was successfully opened as bzip2-compressed tar and its only member, `sentences_CC0.csv`, was read as UTF-8 TSV with fields: sentence ID, language code, text, last-modified timestamp.
+
+- Archive size: 7,965,115 bytes.
+- Archive SHA-256: `ae6e37fc11f0a3ca98905f83c610a7006fa4d3ba22f012fc72cabc190a411b9f`.
+- Total rows parsed: 562,333.
+- Portuguese (`por`) rows: **17**.
+- Unique Portuguese candidate sentences after deduplication: 16.
+- Portuguese sentences flagged for manual review: 1 (health-term heuristic; the phrase uses “vírus” metaphorically and needs human assessment).
+- Malformed rows: 0; invalid UTF-8 rows: 0; empty Portuguese rows: 0; duplicate Portuguese rows: 0.
+- Candidate SHA-256: `0855d0cd51f27a48be8cd3df550413b55472d38b0a6585b01f36bc23a7f8a660`.
+- Review queue SHA-256: `f0d7155996f9da0425107eab60c03cb7b5cbff72d3b558b03c39db72eb51ef9d`.
+- Local acquisition bundle: `medlink_tatoeba_acquisition_2026-12-18.zip` (candidate, review queue, report, pending manifest, README). Raw corpus and candidate text are not committed to Git.
+
+**Decision: not suitable for training.** Sixteen unflagged sentences are far too little text for the MEDLINK Brain model. The manifest remains `pending_human_review`, `rights_confirmed=false`, and `training_allowed=false`. Automated screening is not human approval, and this general-language sample is not medical knowledge. Do not train on it.
+
+Next: source additional Portuguese corpora with clearly documented rights for the underlying texts and model-training use; inspect per-document/source licenses where applicable; only then build a larger reviewed dataset. Keep all raw corpora outside Git.
+
 # MEDLINK Brain — data source review
 
 Status: source reviewed; acquisition tooling committed; no corpus has been downloaded, approved, or used for training yet.
