@@ -19,12 +19,12 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontSize: 10, fontWeight: '700' },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: ({ color, size }) => <Ionicons name="home" color={color} size={size} /> }} />
-      <Tabs.Screen name="services" options={{ title: 'Serviços', tabBarIcon: ({ color, size }) => <Ionicons name="search" color={color} size={size} /> }} />
-      <Tabs.Screen name="professionals" options={{ title: 'Profissionais', tabBarIcon: ({ color, size }) => <Ionicons name="people" color={color} size={size} /> }} />
-      <Tabs.Screen name="appointments" options={{ title: 'Consultas', tabBarIcon: ({ color, size }) => <Ionicons name="calendar" color={color} size={size} /> }} />
-      <Tabs.Screen name="ai" options={{ title: 'MEDLINK AI', tabBarIcon: ({ color, size }) => <Ionicons name="sparkles" color={color} size={size} /> }} />
-      <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={color} size={size} /> }} />
+      <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: ({ color, size }) => <Ionicons name="home" color={String(color)} size={size} /> }} />
+      <Tabs.Screen name="services" options={{ title: 'Serviços', tabBarIcon: ({ color, size }) => <Ionicons name="search" color={String(color)} size={size} /> }} />
+      <Tabs.Screen name="professionals" options={{ title: 'Profissionais', tabBarIcon: ({ color, size }) => <Ionicons name="people" color={String(color)} size={size} /> }} />
+      <Tabs.Screen name="appointments" options={{ title: 'Consultas', tabBarIcon: ({ color, size }) => <Ionicons name="calendar" color={String(color)} size={size} /> }} />
+      <Tabs.Screen name="ai" options={{ title: 'MEDLINK AI', tabBarIcon: ({ color, size }) => <Ionicons name="sparkles" color={String(color)} size={size} /> }} />
+      <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={String(color)} size={size} /> }} />
     </Tabs>
   );
 }
