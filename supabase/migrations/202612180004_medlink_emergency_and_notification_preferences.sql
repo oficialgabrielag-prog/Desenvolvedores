@@ -2,7 +2,7 @@ create table if not exists public.emergency_contacts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   contact_name text not null check (char_length(btrim(contact_name)) between 2 and 100),
-  phone text not null check (phone ~ '^[+]?[0-9][0-9 ()-]{5,24}),
+  phone text not null check (phone ~ '^[+]?[0-9][0-9 ()-]{5,24}$'),
   relationship text null check (relationship is null or char_length(relationship) <= 60),
   is_primary boolean not null default false,
   created_at timestamptz not null default now(),
