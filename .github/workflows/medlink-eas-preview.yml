@@ -106,3 +106,5 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           CI: "1"
         run: npx eas-cli@latest build --platform android --profile preview --non-interactive
+
+# Rebuild preview after MEDLINK Brain, camera and inbox updates.
