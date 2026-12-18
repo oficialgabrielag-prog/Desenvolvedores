@@ -24,12 +24,18 @@ const NOTIFICATION_ROUTES = new Set([
   '/(tabs)/ai',
   '/(tabs)/services',
   '/(tabs)/profile',
+  '/(tabs)/health-passport',
+  '/(tabs)/provider-appointments',
+  '/(tabs)/admin',
 ]);
 
 function getNotificationRoute(data: Record<string, unknown> | undefined): string | null {
   const target = data?.url;
   if (typeof target === 'string' && NOTIFICATION_ROUTES.has(target)) return target;
-  if (data?.type === 'appointment_status') return '/(tabs)/appointments';
+  if (data?.type === 'appointment_status' || data?.type === 'appointment_created' || data?.type === 'appointment_confirmed' || data?.type === 'appointment_rejected') return '/(tabs)/appointments';
+  if (data?.type === 'health_record' || data?.type === 'health_passport') return '/(tabs)/health-passport';
+  if (data?.type === 'provider_appointment') return '/(tabs)/provider-appointments';
+  if (data?.type === 'professional_verified' || data?.type === 'facility_verified') return '/(tabs)/profile';
   if (data?.type === 'test') return '/(tabs)/emergency-settings';
   return null;
 }
