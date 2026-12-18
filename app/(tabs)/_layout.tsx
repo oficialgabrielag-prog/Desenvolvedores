@@ -23,7 +23,8 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" color={String(color)} size={24} /> }} />
-      <Tabs.Screen name="feed" options={{ title: 'Feed', tabBarIcon: ({ color, size }) => <Ionicons name="chatbubbles-outline" color={String(color)} size={24} /> }} />
+      <Tabs.Screen name="feed" options={{ title: 'Feed', tabBarIcon: ({ color }) => <Ionicons name="heart-outline" color={String(color)} size={24} /> }} />
+      <Tabs.Screen name="messages" options={{ title: 'Mensagens', tabBarIcon: ({ color }) => <Ionicons name="chatbubbles-outline" color={String(color)} size={24} /> }} />
       <Tabs.Screen name="services" options={{ title: 'Serviços', tabBarIcon: ({ color, size }) => <Ionicons name="search-outline" color={String(color)} size={24} /> }} />
       <Tabs.Screen name="professionals" options={{ title: 'Equipa', tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" color={String(color)} size={24} /> }} />
       <Tabs.Screen name="appointments" options={{ title: 'Agenda', tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" color={String(color)} size={24} /> }} />
