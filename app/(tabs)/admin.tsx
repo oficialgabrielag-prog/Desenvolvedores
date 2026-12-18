@@ -11,7 +11,7 @@ type Professional = {
   registration_number: string | null; document_storage_path: string | null; submitted_at: string;
 };
 type Facility = { id: string; name: string; facility_type: string; province: string; municipality: string; address: string | null; phone: string | null };
-type Appointment = { id: string; patient_id: string; professional_id: string | null; facility_id: string | null; requested_at: string; reason: string | null };
+type Appointment = { id: string; professional_id: string | null; facility_id: string | null; requested_at: string };
 type Dashboard = { pending_professionals: Professional[]; pending_facilities: Facility[]; pending_appointments: Appointment[] };
 
 const empty: Dashboard = { pending_professionals: [], pending_facilities: [], pending_appointments: [] };
@@ -102,8 +102,6 @@ export default function AdminScreen() {
           {data.pending_appointments.length === 0 ? <Text style={s.empty}>Não existem pedidos pendentes.</Text> : data.pending_appointments.map(item => (
             <View key={item.id} style={s.card}>
               <Text style={s.cardTitle}>Pedido · {new Date(item.requested_at).toLocaleString('pt-AO')}</Text>
-              <Text style={s.meta}>Paciente: {item.patient_id.slice(0,8)}…</Text>
-              <Text style={s.meta}>{item.reason || 'Sem motivo indicado'}</Text>
               <View style={s.actions}>
                 <Pressable disabled={!!working} onPress={() => void act(item.id,{action:'set_appointment_status',appointment_id:item.id,decision:'confirmed'},'Consulta confirmada. Foi tentado o envio de notificação ao paciente.')} style={[s.button,s.approve]}><Text style={s.buttonText}>Confirmar</Text></Pressable>
                 <Pressable disabled={!!working} onPress={() => void act(item.id,{action:'set_appointment_status',appointment_id:item.id,decision:'rejected'},'Pedido recusado. Foi tentado o envio de notificação ao paciente.')} style={[s.button,s.reject]}><Text style={s.buttonText}>Recusar</Text></Pressable>
