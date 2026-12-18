@@ -12,8 +12,11 @@ CHECKPOINT_PATH = f"{MODEL_DIR}/checkpoint.pt"
 
 image = (
     modal.Image.debian_slim(python_version="3.11")
-    .pip_install(
+    .uv_pip_install(
         "torch>=2.3",
+        index_url="https://download.pytorch.org/whl/cpu",
+    )
+    .uv_pip_install(
         "fastapi>=0.115,<1",
         "pydantic>=2.8,<3",
     )
