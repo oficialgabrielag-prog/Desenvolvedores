@@ -317,8 +317,8 @@ export default function MedlinkBrainScreen() {
       <Pressable onPress={() => void captureHealthImage()} style={s.cameraAction} accessibilityRole="button">
         <Ionicons name="camera-outline" size={24} color={theme.colors.blue} />
         <View style={{flex:1}}>
-          <Text style={s.cameraTitle}>Análise visual opcional</Text>
-          <Text style={s.cameraSub}>Autorize a câmara para capturar uma imagem. Nada é enviado sem uma acção sua.</Text>
+          <Text style={s.cameraTitle}>Câmara e pré-visualização</Text>
+          <Text style={s.cameraSub}>Capture uma imagem com consentimento. A análise automática ainda não está ligada.</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color="#91A0B1" />
       </Pressable>
