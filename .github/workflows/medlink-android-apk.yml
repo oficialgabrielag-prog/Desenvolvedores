@@ -1,5 +1,4 @@
-name: MEDLINK Android APK
-# Build only after the validated MEDLINK native branch changes.
+name: MEDLINK Android APK (GitHub Gradle)
 
 on:
   workflow_dispatch:
@@ -13,12 +12,12 @@ on:
       - 'constants/**'
       - 'assets/**'
       - 'package.json'
+      - 'package-lock.json'
       - 'app.json'
-      - 'eas.json'
       - '.github/workflows/medlink-android-apk.yml'
 
 concurrency:
-  group: medlink-preview-apk
+  group: medlink-github-android-apk
   cancel-in-progress: true
 
 permissions:
@@ -26,9 +25,16 @@ permissions:
 
 jobs:
   build-android-apk:
-    name: Build MEDLINK preview APK
+    name: Build MEDLINK Android APK with Gradle
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: https://eurzkmedgpulncxemqil.supabase.co
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Checkout MEDLINK branch
         uses: actions/checkout@v4
@@ -39,19 +45,77 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Generate a clean, deterministic npm lockfile
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-      - name: Verify clean dependency installation
-        run: npm ci --include=dev
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Link or create EAS project under @ziva1s-team
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx --yes eas-cli@latest init --account ziva1s-team --non-interactive
+      - name: Install JavaScript dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --include=dev
+          else
+            npm install --include=dev --no-audit --no-fund
+          fi
 
-      - name: Build Android APK with EAS
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive
+      - name: Validate required public app configuration
+        run: |
+          test -n "$EXPO_PUBLIC_SUPABASE_URL"
+          test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || {
+            echo "::error::Missing GitHub repository variable EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+            exit 1
+          }
+
+      - name: Generate native Android project with Expo Prebuild
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Configure existing Android release signing key
+        id: signing
+        shell: bash
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/medlink-upload.jks"
+            echo "MYAPP_UPLOAD_STORE_FILE=$RUNNER_TEMP/medlink-upload.jks" >> "$GITHUB_ENV"
+            echo "MYAPP_UPLOAD_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "MYAPP_UPLOAD_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "MYAPP_UPLOAD_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "variant=release" >> "$GITHUB_OUTPUT"
+            echo "Existing release signing credentials found."
+          else
+            echo "variant=debug" >> "$GITHUB_OUTPUT"
+            echo "::warning::Release keystore secrets are not configured. Building a DEBUG-signed test APK; it cannot update an EAS-signed installation."
+          fi
+
+      - name: Build signed release APK
+        if: steps.signing.outputs.variant == 'release'
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Build debug test APK
+        if: steps.signing.outputs.variant == 'debug'
+        working-directory: android
+        run: ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Upload release APK
+        if: steps.signing.outputs.variant == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: medlink-android-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload debug test APK
+        if: steps.signing.outputs.variant == 'debug'
+        uses: actions/upload-artifact@v4
+        with:
+          name: medlink-android-debug-test-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
