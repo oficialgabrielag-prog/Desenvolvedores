@@ -9,7 +9,11 @@
     "newArchEnabled": true,
     "android": {
       "package": "ao.medlink.app",
-      "versionCode": 2
+      "versionCode": 2,
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -19,10 +23,17 @@
           "color": "#145DA0",
           "defaultChannel": "default"
         }
-      ]
+      ],
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc"
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "ios": {
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "O MEDLINK utiliza o microfone para permitir conversas de voz com o MEDLINK Brain."
+      }
     }
   }
 }
