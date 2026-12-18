@@ -22,7 +22,7 @@ export default function Profile() {
   const [editPhone, setEditPhone] = useState('');
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false);\n  const [isAdmin, setIsAdmin] = useState(false);
 
   const loadProfile = useCallback(async () => {
     if (!supabase) {
@@ -36,7 +36,7 @@ export default function Profile() {
       return;
     }
 
-    setEmail(user.email ?? '');
+    setEmail(user.email ?? '');\n    const { data: adminAccess } = await supabase.functions.invoke('medlink-admin', { body: { action: 'whoami' } });\n    setIsAdmin(adminAccess?.isAdmin === true);
     const { data: profile, error } = await supabase
       .from('profiles')
       .select('full_name,phone')
@@ -148,7 +148,7 @@ export default function Profile() {
             ['document-text-outline', 'Passaporte de saúde', 'Consultar e gerir os seus registos'],
             ['shield-checkmark-outline', 'Emergência e notificações', 'Gerir contactos e preferências de alertas'],
           ].map(([icon, label, detail]) => (
-            <Pressable key={label} onPress={label === 'Passaporte de saúde' ? () => router.push('/(tabs)/health-passport' as any) : label === 'Privacidade e segurança' ? () => router.push('/(tabs)/emergency-settings' as any) : undefined} style={s.row}>
+            <Pressable key={label} onPress={label === 'Passaporte de saúde' ? () => router.push('/(tabs)/health-passport' as any) : label === 'Emergência e notificações' ? () => router.push('/(tabs)/emergency-settings' as any) : undefined} style={s.row}>
               <Ionicons name={icon as any} size={19} color={theme.colors.blue} />
               <View style={s.rowContent}>
                 <Text style={s.rowText}>{label}</Text>
@@ -157,6 +157,17 @@ export default function Profile() {
               <Ionicons name="chevron-forward" size={17} color="#A0ADBC" />
             </Pressable>
           ))}
+
+          {isAdmin && (
+            <Pressable onPress={() => router.push('/(tabs)/admin' as any)} style={s.row}>
+              <Ionicons name="shield-checkmark" size={19} color={theme.colors.blue} />
+              <View style={s.rowContent}>
+                <Text style={s.rowText}>Administração MEDLINK</Text>
+                <Text style={s.rowDetail}>Verificações, unidades e pedidos de consulta</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={17} color="#A0ADBC" />
+            </Pressable>
+          )}
 
           <Pressable onPress={logout} style={s.logout}>
             <Ionicons name="log-out-outline" size={18} color={theme.colors.danger} />

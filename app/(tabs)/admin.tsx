@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { supabase } from '@/lib/supabase';
+import { theme } from '@/constants/theme';
+
+type Professional = {
+  professional_id: string; full_name: string; professional_type: string; specialty: string;
+  province: string; municipality: string; credential_type: string;
+  registration_number: string | null; document_storage_path: string | null; submitted_at: string;
+};
+type Facility = { id: string; name: string; facility_type: string; province: string; municipality: string; address: string | null; phone: string | null };
+type Appointment = { id: string; patient_id: string; professional_id: string | null; facility_id: string | null; requested_at: string; reason: string | null };
+type Dashboard = { pending_professionals: Professional[]; pending_facilities: Facility[]; pending_appointments: Appointment[] };
+
+const empty: Dashboard = { pending_professionals: [], pending_facilities: [], pending_appointments: [] };
+
+export default function AdminScreen() {
+  const [data, setData] = useState<Dashboard>(empty);
+  const [loading, setLoading] = useState(true);
+  const [working, setWorking] = useState<string | null>(null);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    if (!supabase) { setError('Ligação ao servidor indisponível.'); setLoading(false); return; }
+    setLoading(true); setError('');
+    const { data: response, error: requestError } = await supabase.functions.invoke('medlink-admin', { body: { action: 'dashboard' } });
+    if (requestError || response?.error) {
+      setError(response?.error ?? 'Não foi possível carregar o painel.');
+      setLoading(false); return;
+    }
+    setData({
+      pending_professionals: Array.isArray(response?.pending_professionals) ? response.pending_professionals : [],
+      pending_facilities: Array.isArray(response?.pending_facilities) ? response.pending_facilities : [],
+      pending_appointments: Array.isArray(response?.pending_appointments) ? response.pending_appointments : [],
+    });
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function act(key: string, payload: Record<string, string>, success: string) {
+    if (!supabase) return;
+    setWorking(key);
+    const { data: result, error: actionError } = await supabase.functions.invoke('medlink-admin', { body: payload });
+    setWorking(null);
+    if (actionError || result?.error) {
+      Alert.alert('Acção não concluída', result?.error ?? 'Tente novamente.');
+      return;
+    }
+    Alert.alert('Actualizado', success);
+    await load();
+  }
+
+  if (loading) return <View style={s.center}><ActivityIndicator size="large" color={theme.colors.blue}/><Text style={s.muted}>A carregar administração…</Text></View>;
+
+  return (
+    <View style={s.page}>
+      <View style={s.header}>
+        <Pressable onPress={() => router.back()} hitSlop={10}><Ionicons name="arrow-back" size={22} color={theme.colors.navy}/></Pressable>
+        <View style={{flex:1}}><Text style={s.title}>Administração</Text><Text style={s.subtitle}>MEDLINK Angola · Área restrita</Text></View>
+        <Pressable onPress={() => void load()}><Ionicons name="refresh" size={21} color={theme.colors.blue}/></Pressable>
+      </View>
+      {error ? <View style={s.error}><Text style={s.errorText}>{error}</Text><Pressable onPress={() => void load()}><Text style={s.retry}>Tentar novamente</Text></Pressable></View> : (
+        <ScrollView contentContainerStyle={s.content}>
+          <View style={s.stats}>
+            <View style={s.stat}><Text style={s.statNumber}>{data.pending_professionals.length}</Text><Text style={s.statLabel}>Profissionais</Text></View>
+            <View style={s.stat}><Text style={s.statNumber}>{data.pending_facilities.length}</Text><Text style={s.statLabel}>Unidades</Text></View>
+            <View style={s.stat}><Text style={s.statNumber}>{data.pending_appointments.length}</Text><Text style={s.statLabel}>Consultas</Text></View>
+          </View>
+
+          <Text style={s.section}>VERIFICAÇÃO DE PROFISSIONAIS</Text>
+          {data.pending_professionals.length === 0 ? <Text style={s.empty}>Não existem pedidos pendentes.</Text> : data.pending_professionals.map(item => (
+            <View key={item.professional_id} style={s.card}>
+              <Text style={s.cardTitle}>{item.full_name}</Text>
+              <Text style={s.meta}>{item.professional_type} · {item.specialty}</Text>
+              <Text style={s.meta}>{item.municipality}, {item.province}</Text>
+              <Text style={s.meta}>Credencial: {item.credential_type}{item.registration_number ? ' · '+item.registration_number : ''}</Text>
+              <Text style={s.document}>{item.document_storage_path ? 'Documento indicado: '+item.document_storage_path : 'Documento digital não anexado'}</Text>
+              <View style={s.actions}>
+                <Pressable disabled={!!working} onPress={() => void act(item.professional_id,{action:'review_professional',professional_id:item.professional_id,decision:'approved'},'Profissional aprovado e publicado no directório.')} style={[s.button,s.approve]}><Text style={s.buttonText}>Aprovar</Text></Pressable>
+                <Pressable disabled={!!working} onPress={() => Alert.alert('Rejeitar pedido','Confirmar rejeição desta candidatura?', [{text:'Cancelar',style:'cancel'},{text:'Rejeitar',style:'destructive',onPress:()=>void act(item.professional_id,{action:'review_professional',professional_id:item.professional_id,decision:'rejected'},'Candidatura rejeitada.')}])} style={[s.button,s.reject]}><Text style={s.buttonText}>Rejeitar</Text></Pressable>
+              </View>
+            </View>
+          ))}
+
+          <Text style={s.section}>UNIDADES DE SAÚDE</Text>
+          {data.pending_facilities.length === 0 ? <Text style={s.empty}>Não existem unidades pendentes.</Text> : data.pending_facilities.map(item => (
+            <View key={item.id} style={s.card}>
+              <Text style={s.cardTitle}>{item.name}</Text>
+              <Text style={s.meta}>{item.facility_type} · {item.municipality}, {item.province}</Text>
+              {!!item.address && <Text style={s.meta}>{item.address}</Text>}
+              <View style={s.actions}>
+                <Pressable disabled={!!working} onPress={() => void act(item.id,{action:'review_facility',facility_id:item.id,decision:'active'},'Unidade activada no directório.')} style={[s.button,s.approve]}><Text style={s.buttonText}>Verificar e activar</Text></Pressable>
+                <Pressable disabled={!!working} onPress={() => void act(item.id,{action:'review_facility',facility_id:item.id,decision:'suspended'},'Unidade suspensa.')} style={[s.button,s.reject]}><Text style={s.buttonText}>Suspender</Text></Pressable>
+              </View>
+            </View>
+          ))}
+
+          <Text style={s.section}>PEDIDOS DE CONSULTA</Text>
+          {data.pending_appointments.length === 0 ? <Text style={s.empty}>Não existem pedidos pendentes.</Text> : data.pending_appointments.map(item => (
+            <View key={item.id} style={s.card}>
+              <Text style={s.cardTitle}>Pedido · {new Date(item.requested_at).toLocaleString('pt-AO')}</Text>
+              <Text style={s.meta}>Paciente: {item.patient_id.slice(0,8)}…</Text>
+              <Text style={s.meta}>{item.reason || 'Sem motivo indicado'}</Text>
+              <View style={s.actions}>
+                <Pressable disabled={!!working} onPress={() => void act(item.id,{action:'set_appointment_status',appointment_id:item.id,decision:'confirmed'},'Consulta confirmada. Foi tentado o envio de notificação ao paciente.')} style={[s.button,s.approve]}><Text style={s.buttonText}>Confirmar</Text></Pressable>
+                <Pressable disabled={!!working} onPress={() => void act(item.id,{action:'set_appointment_status',appointment_id:item.id,decision:'rejected'},'Pedido recusado. Foi tentado o envio de notificação ao paciente.')} style={[s.button,s.reject]}><Text style={s.buttonText}>Recusar</Text></Pressable>
+              </View>
+            </View>
+          ))}
+          <Text style={s.foot}>As aprovações só publicam profissionais após revisão administrativa. A MEDLINK não substitui a validação presencial dos documentos originais.</Text>
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+const s=StyleSheet.create({
+  page:{flex:1,backgroundColor:theme.colors.background,paddingTop:22},
+  header:{flexDirection:'row',alignItems:'center',gap:14,paddingHorizontal:20,paddingBottom:16,borderBottomWidth:1,borderBottomColor:theme.colors.border},
+  title:{fontSize:22,fontWeight:'900',color:theme.colors.navy},subtitle:{fontSize:11,color:theme.colors.muted,marginTop:3},
+  content:{padding:18,paddingBottom:40},stats:{flexDirection:'row',gap:9,marginBottom:20},
+  stat:{flex:1,backgroundColor:'white',borderWidth:1,borderColor:theme.colors.border,borderRadius:14,padding:13},
+  statNumber:{fontSize:23,fontWeight:'900',color:theme.colors.blue},statLabel:{fontSize:10,color:theme.colors.muted,marginTop:4},
+  section:{fontSize:10,fontWeight:'900',letterSpacing:1,color:'#8A9AAC',marginTop:18,marginBottom:9},
+  card:{backgroundColor:'white',borderWidth:1,borderColor:theme.colors.border,borderRadius:15,padding:14,marginBottom:9},
+  cardTitle:{fontSize:14,fontWeight:'900',color:theme.colors.navy},meta:{fontSize:11,color:theme.colors.text,marginTop:5},
+  document:{fontSize:10,color:theme.colors.muted,marginTop:7},actions:{flexDirection:'row',gap:8,marginTop:13},
+  button:{flex:1,alignItems:'center',padding:11,borderRadius:10},approve:{backgroundColor:theme.colors.blue},reject:{backgroundColor:'#FCEBEC'},
+  buttonText:{fontSize:11,fontWeight:'900',color:theme.colors.navy},empty:{fontSize:11,color:theme.colors.muted,padding:12,backgroundColor:'white',borderRadius:12},
+  foot:{fontSize:10,lineHeight:15,color:theme.colors.muted,marginTop:18},center:{flex:1,alignItems:'center',justifyContent:'center',gap:10,backgroundColor:theme.colors.background},
+  muted:{fontSize:12,color:theme.colors.muted},error:{margin:20,padding:16,backgroundColor:'#FCEBEC',borderRadius:12},errorText:{fontSize:12,color:'#9C2F36'},retry:{fontSize:12,fontWeight:'800',color:theme.colors.blue,marginTop:9},
+});

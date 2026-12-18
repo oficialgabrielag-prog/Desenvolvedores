@@ -26,7 +26,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="ai" options={{ title: 'IA', tabBarIcon: ({ color, size }) => <Ionicons name="sparkles" color={String(color)} size={size} /> }} />
       <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" color={String(color)} size={size} /> }} />
       <Tabs.Screen name="health-passport" options={{ href: null }} />
-      <Tabs.Screen name="emergency-settings" options={{ href: null }} />
+      <Tabs.Screen name="emergency-settings" options={{ href: null }} />\n      <Tabs.Screen name="admin" options={{ href: null }} />
     </Tabs>
   );
 }
