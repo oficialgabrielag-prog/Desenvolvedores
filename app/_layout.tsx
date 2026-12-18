@@ -74,10 +74,16 @@ export default function RootLayout() {
     if (!navigationState?.key) return;
 
     const openNotification = (data: Record<string, unknown> | undefined) => {
-      if (data?.type === 'chat_message' && typeof data.conversation_id === 'string') {
+      if ((data?.type === 'chat_message' || data?.type === 'incoming_call') && typeof data.conversation_id === 'string') {
+        const mode = data.mode === 'video' ? 'video' : 'voice';
+        if (data.type === 'incoming_call') {
+          router.push({ pathname: '/call/[conversationId]', params: { conversationId: data.conversation_id, mode } } as never);
+          return;
+        }
         router.push({ pathname: '/chat/[conversationId]', params: { conversationId: data.conversation_id } } as never);
         return;
       }
+      if (data?.type === 'feed_comment') { router.replace('/(tabs)/feed' as never); return; }
       const target = getNotificationRoute(data);
       if (target) router.replace(target as never);
     };
