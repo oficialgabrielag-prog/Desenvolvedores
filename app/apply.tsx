@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
 
@@ -39,7 +40,44 @@ export default function ApplyScreen(){
  const fields=useMemo(()=>kind==='facility'?facilityFields:professionalFields,[kind]);
  const [values,setValues]=useState<Record<string,string>>({});
  const [busy,setBusy]=useState(false);
+ const [uploading,setUploading]=useState(false);
  const [applicationId,setApplicationId]=useState('');
+ const [document,setDocument]=useState<DocumentPicker.DocumentPickerAsset|null>(null);
+ const [documentSent,setDocumentSent]=useState(false);
+ async function chooseDocument(){
+  const result=await DocumentPicker.getDocumentAsync({type:['application/pdf','image/jpeg','image/png'],copyToCacheDirectory:true,multiple:false});
+  if(result.canceled||!result.assets?.[0])return;
+  const asset=result.assets[0];
+  if(asset.size&&asset.size>10*1024*1024){Alert.alert('Documento demasiado grande','O limite é 10 MB.');return;}
+  setDocument(asset);
+ }
+ async function uploadDocument(){
+  if(!supabase||!document||!applicationId)return;
+  setUploading(true);
+  let uploadedPath='';
+  try{
+   const {data:sessionData,error:sessionError}=await supabase.auth.getUser();
+   if(sessionError||!sessionData.user)throw new Error('A sessão expirou. Entre novamente.');
+   const safeName=document.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'credential';
+   uploadedPath=`${sessionData.user.id}/${kind}/${applicationId}/${Date.now()}-${safeName}`;
+   const fileResponse=await fetch(document.uri);
+   if(!fileResponse.ok)throw new Error('Não foi possível ler o documento seleccionado.');
+   const bytes=await fileResponse.arrayBuffer();
+   const contentType=document.mimeType||'application/octet-stream';
+   const {error:storageError}=await supabase.storage.from('medlink-verification-documents').upload(uploadedPath,bytes,{contentType,upsert:false});
+   if(storageError)throw storageError;
+   const {data,error}=await supabase.functions.invoke('medlink-applications',{body:{action:'attach_verification_document',document_kind:kind,document_id:applicationId,storage_path:uploadedPath}});
+   if(error||!data?.success){
+    await supabase.storage.from('medlink-verification-documents').remove([uploadedPath]);
+    uploadedPath='';
+    throw new Error(data?.error||error?.message||'Não foi possível associar o documento à candidatura.');
+   }
+   setDocumentSent(true);
+   Alert.alert('Documento recebido','A candidatura foi enviada para análise da equipa MEDLINK.');
+  }catch(error){
+   Alert.alert('Falha no envio',error instanceof Error?error.message:'Tente novamente.');
+  }finally{setUploading(false);}
+ }
  const title=kind==='facility'?'Registar unidade de saúde':'Candidatura profissional';
  const update=(key:string,value:string)=>setValues(current=>({...current,[key]:value}));
  async function submit(){
@@ -61,13 +99,19 @@ export default function ApplyScreen(){
    <Pressable onPress={()=>router.back()} style={s.back}><Ionicons name="arrow-back" size={21} color={theme.colors.navy}/></Pressable>
    <View style={{flex:1}}><Text style={s.eyebrow}>MEDLINK · CREDENCIAÇÃO</Text><Text style={s.title}>{title}</Text></View>
   </View>
-  {applicationId? <View style={s.success}>
-   <Ionicons name="checkmark-circle" size={48} color={theme.colors.success}/>
-   <Text style={s.successTitle}>Candidatura registada</Text>
-   <Text style={s.body}>A candidatura foi criada com estado pendente. Para ser analisada e publicada, ainda é necessário anexar o documento de credenciação.</Text>
-   <Text selectable style={s.reference}>Referência: {applicationId}</Text>
-   <Pressable style={s.primary} onPress={()=>router.replace('/(tabs)/profile')}><Text style={s.primaryText}>Voltar ao perfil</Text></Pressable>
-  </View>:<ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+  {applicationId? <ScrollView contentContainerStyle={s.content}>
+   <View style={s.success}>
+    <Ionicons name="checkmark-circle" size={48} color={theme.colors.success}/>
+    <Text style={s.successTitle}>Candidatura registada</Text>
+    <Text style={s.body}>Agora anexe a credencial oficial para a equipa validar os dados. O documento fica privado.</Text>
+    <Text selectable style={s.reference}>Referência: {applicationId}</Text>
+   </View>
+   {documentSent?<View style={s.uploaded}><Ionicons name="shield-checkmark" size={22} color={theme.colors.success}/><Text style={s.uploadedText}>Documento recebido · candidatura pendente de análise</Text></View>:<>
+    <Pressable style={s.documentButton} onPress={chooseDocument}><Ionicons name="attach" size={19} color={theme.colors.blue}/><Text style={s.documentButtonText}>{document?document.name:'Seleccionar PDF, JPG ou PNG (máx. 10 MB)'}</Text></Pressable>
+    <Pressable disabled={!document||uploading} style={[s.primary,(!document||uploading)&&{opacity:0.55}]} onPress={uploadDocument}>{uploading?<ActivityIndicator color="white"/>:<><Text style={s.primaryText}>Enviar documento e concluir</Text><Ionicons name="cloud-upload-outline" size={17} color="white"/></>}</Pressable>
+   </>}
+   <Pressable style={s.secondary} onPress={()=>router.replace('/(tabs)/profile')}><Text style={s.secondaryText}>Voltar ao perfil</Text></Pressable>
+  </ScrollView>:<ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
    <Text style={s.intro}>Preencha os dados exactamente como constam nos documentos oficiais. A MEDLINK só publica perfis depois da validação pela equipa.</Text>
    {fields.map(field=><View key={field.key} style={s.field}>
     <Text style={s.label}>{field.label}{field.required?' *':''}</Text>
@@ -85,5 +129,6 @@ const s=StyleSheet.create({
  content:{padding:19,paddingBottom:40},intro:{fontSize:12,lineHeight:19,color:theme.colors.muted,marginBottom:17},field:{marginBottom:13},label:{fontSize:11,fontWeight:'800',color:theme.colors.navy,marginBottom:6},input:{minHeight:45,borderWidth:1,borderColor:theme.colors.border,borderRadius:12,backgroundColor:'white',paddingHorizontal:12,color:theme.colors.text,fontSize:12},multiline:{minHeight:86,paddingTop:11},
  notice:{flexDirection:'row',gap:9,alignItems:'flex-start',backgroundColor:theme.colors.blueLight,borderRadius:12,padding:12,marginTop:4},noticeText:{flex:1,fontSize:10,lineHeight:16,color:theme.colors.navy},documentNote:{fontSize:10,lineHeight:16,color:theme.colors.danger,marginTop:12},
  primary:{minHeight:48,backgroundColor:theme.colors.blue,borderRadius:13,marginTop:17,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:8},primaryText:{color:'white',fontSize:12,fontWeight:'900'},
- success:{flex:1,alignItems:'center',justifyContent:'center',padding:28},successTitle:{fontSize:20,fontWeight:'900',color:theme.colors.navy,marginTop:12},body:{fontSize:12,lineHeight:19,textAlign:'center',color:theme.colors.muted,marginTop:9},reference:{fontSize:10,color:theme.colors.muted,marginTop:14}, 
+ success:{alignItems:'center',paddingVertical:12},successTitle:{fontSize:20,fontWeight:'900',color:theme.colors.navy,marginTop:12},body:{fontSize:12,lineHeight:19,textAlign:'center',color:theme.colors.muted,marginTop:9},reference:{fontSize:10,color:theme.colors.muted,marginTop:14},
+ documentButton:{minHeight:54,backgroundColor:'white',borderWidth:1,borderStyle:'dashed',borderColor:theme.colors.blue,borderRadius:12,padding:12,flexDirection:'row',alignItems:'center',gap:9},documentButtonText:{flex:1,fontSize:11,fontWeight:'700',color:theme.colors.blue},uploaded:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#EAF7F1',borderRadius:12,padding:13},uploadedText:{flex:1,fontSize:11,fontWeight:'800',color:theme.colors.success},secondary:{alignItems:'center',padding:13,marginTop:7},secondaryText:{fontSize:11,fontWeight:'800',color:theme.colors.blue}, 
 });
