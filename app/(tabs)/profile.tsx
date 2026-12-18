@@ -1,8 +1,237 @@
-import { useEffect,useState } from 'react';
-import { Alert,Pressable,StyleSheet,Text,View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
-export default function Profile(){const [name,setName]=useState('Utilizador MEDLINK');const [email,setEmail]=useState('');useEffect(()=>{supabase?.auth.getUser().then(({data})=>{if(data.user?.email)setEmail(data.user.email);const n=data.user?.user_metadata?.full_name;if(typeof n==='string'&&n)setName(n);});},[]);async function logout(){const {error}=await supabase?.auth.signOut()??{error:null};if(error)return Alert.alert('Erro',error.message);router.replace('/(auth)/welcome');}return <View style={s.page}><Text style={s.title}>O meu perfil</Text><View style={s.profile}><View style={s.avatar}><Ionicons name="person" size={30} color={theme.colors.blue}/></View><Text style={s.name}>{name}</Text><Text style={s.email}>{email||'Conta não autenticada'}</Text></View><Text style={s.label}>INFORMAÇÕES PESSOAIS</Text>{[['person-outline','Dados pessoais'],['document-text-outline','Passaporte de saúde'],['shield-checkmark-outline','Privacidade e segurança']].map(([icon,label])=><View key={label} style={s.row}><Ionicons name={icon as any} size={19} color={theme.colors.blue}/><Text style={s.rowText}>{label}</Text><Ionicons name="chevron-forward" size={17} color="#A0ADBC"/></View>)}<Pressable onPress={logout} style={s.logout}><Ionicons name="log-out-outline" size={18} color={theme.colors.danger}/><Text style={s.logoutText}>Terminar sessão</Text></Pressable><Text style={s.version}>MEDLINK Angola · Versão 1.0.0</Text></View>}
-const s=StyleSheet.create({page:{flex:1,backgroundColor:theme.colors.background,padding:21,paddingTop:24},title:{fontSize:25,fontWeight:'900',color:theme.colors.navy},profile:{alignItems:'center',backgroundColor:'white',borderWidth:1,borderColor:theme.colors.border,borderRadius:20,padding:22,marginTop:20},avatar:{width:70,height:70,borderRadius:24,backgroundColor:theme.colors.blueLight,alignItems:'center',justifyContent:'center'},name:{fontSize:17,fontWeight:'900',color:theme.colors.navy,marginTop:12},email:{fontSize:12,color:theme.colors.muted,marginTop:4},label:{fontSize:10,fontWeight:'900',letterSpacing:1.2,color:'#93A0AF',marginTop:27,marginBottom:10},row:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'white',padding:16,borderRadius:14,marginBottom:8,borderWidth:1,borderColor:theme.colors.border},rowText:{flex:1,fontSize:13,fontWeight:'700',color:theme.colors.text},logout:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,padding:16,borderRadius:14,backgroundColor:'#FFF1F1',marginTop:24},logoutText:{fontSize:13,fontWeight:'900',color:theme.colors.danger},version:{fontSize:10,color:'#A0ADBC',textAlign:'center',marginTop:24}});
+
+export default function Profile() {
+  const [name, setName] = useState('Utilizador MEDLINK');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [editName, setEditName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const loadProfile = useCallback(async () => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    const { data: authData } = await supabase.auth.getUser();
+    const user = authData.user;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+
+    setEmail(user.email ?? '');
+    const { data: profile, error } = await supabase
+      .from('profiles')
+      .select('full_name,phone')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    const fullName = !error && profile?.full_name
+      ? profile.full_name
+      : (typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : '');
+    const mobile = !error && profile?.phone
+      ? profile.phone
+      : (typeof user.user_metadata?.phone === 'string' ? user.user_metadata.phone : '');
+
+    setName(fullName || 'Utilizador MEDLINK');
+    setPhone(mobile);
+    setEditName(fullName);
+    setEditPhone(mobile);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadProfile();
+  }, [loadProfile]);
+
+  async function saveProfile() {
+    const fullName = editName.trim();
+    const mobile = editPhone.trim();
+    if (fullName.length < 3) {
+      Alert.alert('Nome inválido', 'Informe o seu nome completo.');
+      return;
+    }
+    if (!supabase) {
+      Alert.alert('Serviço indisponível', 'Não foi possível ligar ao servidor.');
+      return;
+    }
+
+    setSaving(true);
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user) {
+      setSaving(false);
+      Alert.alert('Sessão expirada', 'Entre novamente na sua conta para actualizar o perfil.');
+      return;
+    }
+
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .update({ full_name: fullName, phone: mobile || null, updated_at: new Date().toISOString() })
+      .eq('id', authData.user.id);
+
+    if (profileError) {
+      setSaving(false);
+      Alert.alert('Não foi possível guardar', 'Os seus dados não foram alterados. Tente novamente.');
+      return;
+    }
+
+    const { error: metadataError } = await supabase.auth.updateUser({
+      data: { full_name: fullName, phone: mobile },
+    });
+
+    setName(fullName);
+    setPhone(mobile);
+    setSaving(false);
+    setEditing(false);
+
+    if (metadataError) {
+      Alert.alert('Perfil guardado', 'Os dados foram guardados. Algumas informações da sessão poderão actualizar após voltar a entrar.');
+    } else {
+      Alert.alert('Perfil actualizado', 'As suas informações foram guardadas com sucesso.');
+    }
+  }
+
+  async function logout() {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) return Alert.alert('Erro', error.message);
+    router.replace('/(auth)/welcome');
+  }
+
+  return (
+    <View style={s.page}>
+      <Text style={s.title}>O meu perfil</Text>
+      {loading ? (
+        <View style={s.loading}>
+          <ActivityIndicator size="large" color={theme.colors.blue} />
+          <Text style={s.muted}>A carregar o seu perfil…</Text>
+        </View>
+      ) : (
+        <>
+          <View style={s.profile}>
+            <View style={s.avatar}>
+              <Ionicons name="person" size={30} color={theme.colors.blue} />
+            </View>
+            <Text style={s.name}>{name}</Text>
+            <Text style={s.email}>{email || 'Conta não autenticada'}</Text>
+            {!!phone && <Text style={s.phone}>{phone}</Text>}
+            <Pressable style={s.editButton} onPress={() => {
+              setEditName(name === 'Utilizador MEDLINK' ? '' : name);
+              setEditPhone(phone);
+              setEditing(true);
+            }}>
+              <Ionicons name="create-outline" size={16} color="white" />
+              <Text style={s.editButtonText}>Editar dados pessoais</Text>
+            </Pressable>
+          </View>
+
+          <Text style={s.label}>INFORMAÇÕES PESSOAIS</Text>
+          {[
+            ['person-outline', 'Dados pessoais', 'Edite o seu nome e telefone'],
+            ['document-text-outline', 'Passaporte de saúde', 'Em preparação'],
+            ['shield-checkmark-outline', 'Privacidade e segurança', 'Consulte as opções de privacidade'],
+          ].map(([icon, label, detail]) => (
+            <View key={label} style={s.row}>
+              <Ionicons name={icon as any} size={19} color={theme.colors.blue} />
+              <View style={s.rowContent}>
+                <Text style={s.rowText}>{label}</Text>
+                <Text style={s.rowDetail}>{detail}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={17} color="#A0ADBC" />
+            </View>
+          ))}
+
+          <Pressable onPress={logout} style={s.logout}>
+            <Ionicons name="log-out-outline" size={18} color={theme.colors.danger} />
+            <Text style={s.logoutText}>Terminar sessão</Text>
+          </Pressable>
+          <Text style={s.version}>MEDLINK Angola · Versão 1.0.1</Text>
+        </>
+      )}
+
+      <Modal visible={editing} transparent animationType="slide" onRequestClose={() => setEditing(false)}>
+        <View style={s.modalBackdrop}>
+          <View style={s.modalCard}>
+            <View style={s.modalHeader}>
+              <Text style={s.modalTitle}>Editar dados pessoais</Text>
+              <Pressable onPress={() => setEditing(false)} hitSlop={10}>
+                <Ionicons name="close" size={23} color={theme.colors.muted} />
+              </Pressable>
+            </View>
+            <Text style={s.inputLabel}>Nome completo</Text>
+            <TextInput
+              value={editName}
+              onChangeText={setEditName}
+              placeholder="O seu nome completo"
+              autoCapitalize="words"
+              style={s.input}
+              maxLength={160}
+            />
+            <Text style={s.inputLabel}>Telefone</Text>
+            <TextInput
+              value={editPhone}
+              onChangeText={setEditPhone}
+              placeholder="+244 9XX XXX XXX"
+              keyboardType="phone-pad"
+              style={s.input}
+              maxLength={30}
+            />
+            <Text style={s.emailNote}>O endereço de email não pode ser alterado nesta opção.</Text>
+            <Pressable style={[s.saveButton, saving && s.disabled]} onPress={saveProfile} disabled={saving}>
+              {saving ? <ActivityIndicator color="white" /> : <Text style={s.saveButtonText}>Guardar alterações</Text>}
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  page: { flex: 1, backgroundColor: theme.colors.background, padding: 21, paddingTop: 24 },
+  title: { fontSize: 25, fontWeight: '900', color: theme.colors.navy },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  muted: { fontSize: 12, color: theme.colors.muted },
+  profile: { alignItems: 'center', backgroundColor: 'white', borderWidth: 1, borderColor: theme.colors.border, borderRadius: 20, padding: 22, marginTop: 20 },
+  avatar: { width: 70, height: 70, borderRadius: 24, backgroundColor: theme.colors.blueLight, alignItems: 'center', justifyContent: 'center' },
+  name: { fontSize: 17, fontWeight: '900', color: theme.colors.navy, marginTop: 12 },
+  email: { fontSize: 12, color: theme.colors.muted, marginTop: 4 },
+  phone: { fontSize: 12, color: theme.colors.text, marginTop: 5 },
+  editButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: theme.colors.blue, borderRadius: 11, paddingHorizontal: 15, paddingVertical: 10, marginTop: 15 },
+  editButtonText: { fontSize: 11, fontWeight: '900', color: 'white' },
+  label: { fontSize: 10, fontWeight: '900', letterSpacing: 1.2, color: '#93A0AF', marginTop: 27, marginBottom: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'white', padding: 15, borderRadius: 14, marginBottom: 8, borderWidth: 1, borderColor: theme.colors.border },
+  rowContent: { flex: 1 },
+  rowText: { fontSize: 13, fontWeight: '700', color: theme.colors.text },
+  rowDetail: { fontSize: 10, color: theme.colors.muted, marginTop: 3 },
+  logout: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 16, borderRadius: 14, backgroundColor: '#FFF1F1', marginTop: 24 },
+  logoutText: { fontSize: 13, fontWeight: '900', color: theme.colors.danger },
+  version: { fontSize: 10, color: '#A0ADBC', textAlign: 'center', marginTop: 24 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(10,25,45,0.48)', justifyContent: 'flex-end' },
+  modalCard: { backgroundColor: 'white', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 22, paddingBottom: 34 },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
+  modalTitle: { fontSize: 18, fontWeight: '900', color: theme.colors.navy },
+  inputLabel: { fontSize: 12, fontWeight: '800', color: theme.colors.text, marginBottom: 7, marginTop: 10 },
+  input: { backgroundColor: theme.colors.background, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 12, padding: 13, color: theme.colors.text },
+  emailNote: { fontSize: 10, color: theme.colors.muted, marginTop: 10 },
+  saveButton: { backgroundColor: theme.colors.blue, borderRadius: 13, padding: 15, alignItems: 'center', marginTop: 20 },
+  saveButtonText: { color: 'white', fontSize: 13, fontWeight: '900' },
+  disabled: { opacity: 0.65 },
+});
