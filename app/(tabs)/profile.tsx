@@ -145,17 +145,17 @@ export default function Profile() {
           <Text style={s.label}>INFORMAÇÕES PESSOAIS</Text>
           {[
             ['person-outline', 'Dados pessoais', 'Edite o seu nome e telefone'],
-            ['document-text-outline', 'Passaporte de saúde', 'Em preparação'],
+            ['document-text-outline', 'Passaporte de saúde', 'Consultar e gerir os seus registos'],
             ['shield-checkmark-outline', 'Privacidade e segurança', 'Consulte as opções de privacidade'],
           ].map(([icon, label, detail]) => (
-            <View key={label} style={s.row}>
+            <Pressable key={label} onPress={label === 'Passaporte de saúde' ? () => router.push('/(tabs)/health-passport' as any) : undefined} style={s.row}>
               <Ionicons name={icon as any} size={19} color={theme.colors.blue} />
               <View style={s.rowContent}>
                 <Text style={s.rowText}>{label}</Text>
                 <Text style={s.rowDetail}>{detail}</Text>
               </View>
               <Ionicons name="chevron-forward" size={17} color="#A0ADBC" />
-            </View>
+            </Pressable>
           ))}
 
           <Pressable onPress={logout} style={s.logout}>
