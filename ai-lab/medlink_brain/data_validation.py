@@ -104,9 +104,9 @@ def validate_manifest(manifest_path: str | Path) -> tuple[dict, Path]:
             "ShareAlike, NonCommercial, and unknown licenses are not permitted"
         )
     if manifest["source_level_rights_verified"] is not True:
-        raise ValueError("training blocked: underlying source-level rights are not verified")
+        raise ValueError("training blocked: source_level_rights_verified must be true for all underlying works")
     if manifest["training_use_permitted"] is not True:
-        raise ValueError("training blocked: explicit model-training permission is not verified")
+        raise ValueError("training blocked: training_use_permitted must be true with explicit evidence")
     attribution = manifest["attribution_statement"]
     if not isinstance(attribution, str):
         raise TypeError("attribution_statement must be a string")
