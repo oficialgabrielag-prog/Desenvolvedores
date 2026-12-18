@@ -146,6 +146,11 @@ export default function Profile() {
             </Pressable>
           </View>
 
+          <Pressable onPress={() => router.push('/(tabs)/more' as any)} style={[s.row,{marginBottom:12}]}>
+            <Ionicons name="grid-outline" size={20} color={theme.colors.blue}/>
+            <View style={s.rowContent}><Text style={s.rowText}>Mais serviços e ferramentas</Text><Text style={s.rowDetail}>Serviços, profissionais, agenda e outras áreas</Text></View>
+            <Ionicons name="chevron-forward" size={17} color="#A0ADBC"/>
+          </Pressable>
           <Text style={s.label}>INFORMAÇÕES PESSOAIS</Text>
           {[
             ['person-outline', 'Dados pessoais', 'Edite o seu nome e telefone'],
