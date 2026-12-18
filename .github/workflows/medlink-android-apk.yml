@@ -1,4 +1,5 @@
 name: MEDLINK Android APK (GitHub Gradle)
+# Build runner uses the preinstalled Android SDK; no EAS Build service.
 
 on:
   workflow_dispatch:
