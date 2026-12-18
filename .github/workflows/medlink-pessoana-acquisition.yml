@@ -1,0 +1,83 @@
+name: MEDLINK Pessoana bounded acquisition
+
+on:
+  push:
+    branches:
+      - medlink-ai-lab
+    paths:
+      - ".github/workflows/medlink-pessoana-acquisition.yml"
+      - "ai-lab/medlink_brain/acquire_pessoana_sample.py"
+      - "ai-lab/tests/test_acquire_pessoana_sample.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medlink-pessoana-acquisition
+  cancel-in-progress: false
+
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: medlink-ai-lab
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run bounded sample acquisition
+        id: acquire
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/pessoana-audit"
+          set +e
+          python ai-lab/medlink_brain/acquire_pessoana_sample.py \
+            --output-dir "$RUNNER_TEMP/pessoana-data" \
+            --max-rows 100 \
+            --max-text-bytes 2000000 \
+            > "$RUNNER_TEMP/pessoana-audit/stdout.log" \
+            2> "$RUNNER_TEMP/pessoana-audit/stderr.log"
+          result=$?
+          set -e
+          echo "exit_code=$result" >> "$GITHUB_OUTPUT"
+          if [ "$result" -eq 0 ]; then
+            cp "$RUNNER_TEMP/pessoana-data/acquisition_report.json" "$RUNNER_TEMP/pessoana-audit/"
+          else
+            RESULT="$result" python - <<'PY'
+          import json
+          import os
+          from datetime import UTC, datetime
+          from pathlib import Path
+
+          report = {
+              "status": "acquisition_failed",
+              "exit_code": int(os.environ["RESULT"]),
+              "recorded_at": datetime.now(UTC).isoformat(),
+              "dataset": "vreabernardo/pessoana",
+              "training_allowed": False,
+              "sample_text_uploaded": False,
+              "details": "See workflow logs; no corpus text is included in this artifact.",
+          }
+          Path(os.environ["RUNNER_TEMP"], "pessoana-audit", "failure.json").write_text(
+              json.dumps(report, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+          fi
+
+      - name: Upload audit-only report and logs (never corpus text)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: medlink-pessoana-audit
+          path: \${{ runner.temp }}/pessoana-audit/*
+          if-no-files-found: warn
+          retention-days: 3
+
+      - name: Fail when acquisition did not complete
+        if: steps.acquire.outputs.exit_code != '0'
+        run: exit 1
