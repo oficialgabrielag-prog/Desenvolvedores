@@ -87,22 +87,55 @@ jobs:
       - name: Generate native Android project with Expo Prebuild
         run: npx expo prebuild --platform android --clean --no-install
 
-      - name: Configure existing Android release signing key
+      - name: Generate or load Android release signing key
         id: signing
         shell: bash
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/medlink-upload.jks"
-            echo "MYAPP_UPLOAD_STORE_FILE=$RUNNER_TEMP/medlink-upload.jks" >> "$GITHUB_ENV"
-            echo "MYAPP_UPLOAD_STORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "MYAPP_UPLOAD_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
-            echo "MYAPP_UPLOAD_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
-            echo "variant=release" >> "$GITHUB_OUTPUT"
-            echo "Existing release signing credentials found."
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/medlink-release.jks"
+            STORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+            KEY_PASSWORD="$ANDROID_KEY_PASSWORD"
+            KEY_ALIAS="$ANDROID_KEY_ALIAS"
+            echo "Using configured MEDLINK release key."
           else
-            echo "variant=debug" >> "$GITHUB_OUTPUT"
-            echo "::warning::Release keystore secrets are not configured. Building a DEBUG-signed test APK; it cannot update an EAS-signed installation."
+            STORE_PASSWORD="$(openssl rand -hex 24)"
+            KEY_PASSWORD="$STORE_PASSWORD"
+            KEY_ALIAS="medlink-release"
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/medlink-release.jks" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=MEDLINK, OU=Android, O=MEDLINK, L=Ondjiva, ST=Cunene, C=AO"
+            mkdir -p "$RUNNER_TEMP/medlink-signing-kit"
+            cp "$RUNNER_TEMP/medlink-release.jks" "$RUNNER_TEMP/medlink-signing-kit/medlink-release.jks"
+            cat > "$RUNNER_TEMP/medlink-signing-kit/credentials.txt" <<EOF
+          ANDROID_KEYSTORE_PASSWORD=$STORE_PASSWORD
+          ANDROID_KEY_ALIAS=$KEY_ALIAS
+          ANDROID_KEY_PASSWORD=$KEY_PASSWORD
+          EOF
+            (cd "$RUNNER_TEMP" && zip -qr medlink-signing-kit.zip medlink-signing-kit)
+            echo "A new release key was generated; preserve the signing-kit artifact for future updates."
+            echo "new_key=true" >> "$GITHUB_OUTPUT"
           fi
+          echo "MYAPP_UPLOAD_STORE_FILE=$RUNNER_TEMP/medlink-release.jks" >> "$GITHUB_ENV"
+          echo "MYAPP_UPLOAD_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "MYAPP_UPLOAD_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "MYAPP_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          // MEDLINK release signing configuration injected by GitHub Actions.
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("MYAPP_UPLOAD_STORE_FILE"))
+                      storePassword System.getenv("MYAPP_UPLOAD_STORE_PASSWORD")
+                      keyAlias System.getenv("MYAPP_UPLOAD_KEY_ALIAS")
+                      keyPassword System.getenv("MYAPP_UPLOAD_KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
 
       - name: Build signed release APK
         if: steps.signing.outputs.variant == 'release'
@@ -115,7 +148,6 @@ jobs:
         run: ./gradlew --no-daemon --stacktrace assembleDebug
 
       - name: Upload release APK
-        if: steps.signing.outputs.variant == 'release'
         uses: actions/upload-artifact@v4
         with:
           name: medlink-android-release-apk
@@ -123,6 +155,14 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Preserve new signing key for future updates
+        if: steps.signing.outputs.new_key == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: medlink-android-signing-kit
+          path: ${{ runner.temp }}/medlink-signing-kit.zip
+          if-no-files-found: error
+          retention-days: 90
       - name: Upload debug test APK
         if: steps.signing.outputs.variant == 'debug'
         uses: actions/upload-artifact@v4
