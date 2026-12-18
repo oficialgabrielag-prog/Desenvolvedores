@@ -257,3 +257,36 @@ If suitable public rights cannot be obtained, prepare a future consent-based Ang
 - a separate review process for clinical conversations, which must not be collected as ordinary language data.
 
 No participant data should be collected in this phase. No licence or corpus approval is implied by this plan.
+
+
+## New African Portuguese and CC BY 4.0 source screening — 18 December 2026
+
+### LINGUA PATRIA Open Subset v1.0 — promising, but not approved
+- Dataset: https://huggingface.co/datasets/kurukanpublishing/lingua-patria
+- The dataset card describes 77 aligned segments with approximately 20,072 Portuguese words, extracted from *The Patrimonial Revolution: Public Goods & Africa's Third Independence* (Armand Salouo, 2026).
+- The card declares CC BY 4.0 for the corpus text, CC0 1.0 for metadata/schemas, and Apache 2.0 for evaluation code. It states that Kurukan Publishing holds the full intellectual-property rights over the source texts and grants the listed license terms.
+- This is a narrow governance/anti-corruption domain corpus, not contemporary Angolan conversational Portuguese and not medical content. Its small size is unsuitable as a meaningful pretraining corpus; it may be useful later as a tiny, attributed evaluation/domain sample if the exact source revision and rights are confirmed.
+- The dataset card's full 80,000-word corpus is separately CC BY-NC 4.0. **Do not use that full corpus**; only the 77-segment open subset is declared CC BY 4.0.
+- Before any acquisition or training, confirm with the publisher that the 77-segment subset's CC BY 4.0 grant applies to all Portuguese source text and translations, retain the exact revision and attribution, and confirm there are no additional restrictions affecting model-weight use. The license allows broad reuse subject to attribution, but the publisher's rights statement has not been independently verified.
+- Contact listed by the publisher: editor@cmpublishing.online.
+- Decision: **lead for rights confirmation only; not acquired, not approved, not used for training**.
+- Source details: https://huggingface.co/datasets/kurukanpublishing/lingua-patria and https://doi.org/10.5281/zenodo.20578745
+
+### ClassiCC-PT — rejected as a whole-corpus source
+- Dataset: https://huggingface.co/datasets/ClassiCC-Corpus/ClassiCC-PT
+- The dataset listing reports approximately 97 million rows and Common Crawl-derived text, with URLs retained. The inspected sample includes material from Angolan web domains, but the dataset does not establish CC0/CC BY rights for each underlying page.
+- Common Crawl capture and a dataset's model-training purpose do not grant copyright permission over each source page. No eligible source-level license filter was established in this review.
+- Decision: **do not acquire or train on the aggregate**. Reconsider only if a future version provides defensible source-level rights metadata and filters that can be independently audited.
+
+### semfence/ptbr-sentences — rejected pending provenance and output-rights review
+- Dataset: https://huggingface.co/datasets/semfence/ptbr-sentences
+- The card declares CC BY 4.0 for the aggregate and reports about 9,940 training rows. Its visible metadata mixes Common Voice sentence-collector material marked CC0, generated examples attributed to Qwen/Qwen3-8B, and template rows.
+- The aggregate license does not by itself establish rights to every generated or upstream item, nor settle the terms applicable to generated outputs from the named model.
+- It is Brazilian Portuguese, very small, and not a source of Angolan or medical language.
+- Decision: **not approved**. Do not use until the publisher documents row-level provenance, rights for generated text, and the exact scope of the CC BY 4.0 grant.
+
+### Updated decision
+- No new data were downloaded or added to the repository in this review.
+- LINGUA PATRIA is the only new lead worth contacting because its card identifies a named rights holder and declares a specific CC BY 4.0 open subset. Its size and subject matter make it auxiliary, not a core MEDLINK Brain corpus.
+- ClassiCC-PT and semfence/ptbr-sentences remain blocked for the reasons above.
+- The training allowlist and manifest gate are unchanged. No corpus is newly approved, and no training was started.
