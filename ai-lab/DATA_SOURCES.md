@@ -115,3 +115,14 @@ This is a small general-language bootstrap corpus, not a medical corpus. It cann
 - Dataset validation: not run.
 - Training: not started.
 - Model checkpoint: none approved.
+
+
+## Real Portuguese-PD acquisition attempt — 18 December 2026
+
+- Workflow: `.github/workflows/medlink-portuguese-pd-acquisition.yml`.
+- Workflow run: https://github.com/oficialgabrielag-prog/Desenvolvedores/actions/runs/50236596889 (run ID `50236596889`).
+- Attempt limits: 100 rows maximum and 2,000,000 UTF-8 text bytes maximum; CPU runner only; no GPU, no model training.
+- Result: **failed closed; zero rows acquired**. The Hugging Face dataset viewer `/rows` endpoint returned HTTP 501. The workflow retained only the failure report and technical logs as a short-lived audit artifact; it did not upload text, row metadata, or source documents.
+- Public viewer diagnostic: https://huggingface.co/datasets/PleIAs/Portuguese-PD/viewer reports a `CastError` due to Parquet schema mismatch (including `int32`/ `int64` field differences and additional/missing columns) and a first row group of 1,121,326,835 bytes, exceeding the viewer's 300,000,000-byte row-group limit.
+- No Parquet shard was downloaded as a workaround. No files were placed in `data/approved/`; `rights_confirmed=false` and `training_allowed=false` remain unchanged.
+- Decision: keep Portuguese-PD blocked until the publisher fixes the Parquet schema/row-group layout or a separately reviewed, bounded retrieval method becomes available. Do not treat the failed attempt as a dataset acquisition or training milestone.
