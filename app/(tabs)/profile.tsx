@@ -25,6 +25,7 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  // Public profile fields are persisted through the authenticated MEDLINK social function.
   const [publicRole,setPublicRole]=useState('');
   const [publicBio,setPublicBio]=useState('');
   const [publicProvince,setPublicProvince]=useState('');
