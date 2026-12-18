@@ -126,3 +126,15 @@ This is a small general-language bootstrap corpus, not a medical corpus. It cann
 - Public viewer diagnostic: https://huggingface.co/datasets/PleIAs/Portuguese-PD/viewer reports a `CastError` due to Parquet schema mismatch (including `int32`/ `int64` field differences and additional/missing columns) and a first row group of 1,121,326,835 bytes, exceeding the viewer's 300,000,000-byte row-group limit.
 - No Parquet shard was downloaded as a workaround. No files were placed in `data/approved/`; `rights_confirmed=false` and `training_allowed=false` remain unchanged.
 - Decision: keep Portuguese-PD blocked until the publisher fixes the Parquet schema/row-group layout or a separately reviewed, bounded retrieval method becomes available. Do not treat the failed attempt as a dataset acquisition or training milestone.
+
+
+## Alternative Portuguese corpus — Pessoana bounded acquisition
+
+- Dataset: https://huggingface.co/datasets/vreabernardo/pessoana
+- Dataset card reports 84 public-domain Portuguese and Brazilian classic works, 582,428 rows and approximately 39.5 MB. The publisher distributes the compilation under CC BY-SA 4.0 and requests attribution to Projecto Adamastor and original authors. These are publisher statements, not independent legal clearance.
+- The corpus is historical/literary Portuguese with pre-1990 orthography; it is not representative of contemporary Angolan Portuguese and is not medical knowledge.
+- CC BY-SA 4.0 ShareAlike implications for trained weights, redistribution and deployment require legal review before any training or release.
+- Acquisition tooling: `medlink_brain/acquire_pessoana_sample.py`; tests: `tests/test_acquire_pessoana_sample.py`; workflow: `.github/workflows/medlink-pessoana-acquisition.yml`.
+- Limits: at most 100 rows and 2,000,000 UTF-8 text bytes; CPU-only; no model training. Data are written only to the ephemeral runner's quarantine directory. The GitHub artifact contains only the audit report and logs, never corpus text.
+- The script discovers the dataset split, records the current Hub revision, computes hashes, flags potential email/URL/phone/health terms, and sets `rights_confirmed=false` and `training_allowed=false`.
+- **Status at implementation:** workflow and tests committed; actual acquisition result pending CI run. No Pessoana text has yet been approved or used for training.
