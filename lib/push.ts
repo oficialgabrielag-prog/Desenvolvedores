@@ -9,14 +9,16 @@ export async function registerPushDevice(userId: string) {
   try {
     const { data: preferences } = await client
       .from('notification_preferences')
-      .select('appointment_updates,health_reminders,product_updates')
+      .select('appointment_updates,health_reminders,product_updates,chat_updates,feed_updates')
       .eq('user_id', userId)
       .maybeSingle();
 
     const enabled = !preferences ||
       preferences.appointment_updates ||
       preferences.health_reminders ||
-      preferences.product_updates;
+      preferences.product_updates ||
+      preferences.chat_updates ||
+      preferences.feed_updates;
     if (!enabled) return;
 
     if (Platform.OS === 'android') {
@@ -46,7 +48,7 @@ export async function registerPushDevice(userId: string) {
 
     const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     const { error } = await client.from('device_push_tokens').upsert(
-      { user_id: userId, expo_push_token: token, device_platform: Platform.OS },
+      { user_id: userId, expo_push_token: token, device_platform: Platform.OS, last_seen_at: new Date().toISOString() },
       { onConflict: 'expo_push_token' },
     );
     if (error) console.warn('MEDLINK push token registration failed:', error.message);
