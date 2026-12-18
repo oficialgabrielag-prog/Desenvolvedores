@@ -29,7 +29,7 @@ export default function MedlinkBrainScreen() {
     {
       id: 'welcome',
       role: 'system',
-      text: 'Sou o MEDLINK Brain. Posso conversar por texto ou voz e ajudar com informação geral de saúde. Não faço diagnósticos nem prescrevo tratamentos.',
+      text: 'Olá. Sou o MEDLINK Brain. Posso ajudar com informação geral de saúde e orientar sobre os serviços disponíveis. Não substituo uma consulta médica.',
     },
   ]);
   const [connected, setConnected] = useState(false);
@@ -238,7 +238,7 @@ export default function MedlinkBrainScreen() {
           <Text style={s.title}>MEDLINK Brain</Text>
           <View style={s.statusRow}>
             <View style={[s.dot, connected ? s.online : s.offline]} />
-            <Text style={s.status}>{connecting ? 'A ligar ao MEDLINK Brain…' : connected ? (microphoneEnabled ? 'Ligado · voz e texto' : 'Ligado · texto') : 'Pronto para conversar'}</Text>
+            <Text style={s.status}>{connecting ? 'A ligar ao MEDLINK Brain…' : connected ? (microphoneEnabled ? 'Ligado · voz e texto' : 'Ligado · texto') : 'Aguardando ligação segura'}</Text>
           </View>
         </View>
       </View>
@@ -322,41 +322,41 @@ export default function MedlinkBrainScreen() {
 }
 
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F4F8FC', paddingHorizontal: 16, paddingTop: 17 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 15 },
-  logo: { width: 54, height: 54, borderRadius: 17, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
+  page: { flex: 1, backgroundColor: '#F6F9FC', paddingHorizontal: 15, paddingTop: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 13, paddingVertical: 5 },
+  logo: { width: 50, height: 50, borderRadius: 15, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
   headerText: { flex: 1 },
-  eyebrow: { fontSize: 9, fontWeight: '900', letterSpacing: 1.1, color: theme.colors.blue },
-  title: { fontSize: 22, fontWeight: '900', color: theme.colors.navy, marginTop: 2 },
+  eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8, color: theme.colors.blue },
+  title: { fontSize: 21, fontWeight: '800', color: theme.colors.navy, marginTop: 2 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 5 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   online: { backgroundColor: '#159B65' },
   offline: { backgroundColor: '#8A9AAE' },
   status: { fontSize: 11, color: '#687B91', fontWeight: '700' },
-  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#FFF7E5', borderColor: '#F1E2B8', borderWidth: 1, borderRadius: 15, padding: 13, marginBottom: 11 },
-  noticeText: { flex: 1, fontSize: 11, lineHeight: 17, color: '#74551B' },
-  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FFF0F0', borderRadius: 13, padding: 11, marginBottom: 10 },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#F0F6FC', borderColor: '#DCE8F3', borderWidth: 1, borderRadius: 13, padding: 12, marginBottom: 10 },
+  noticeText: { flex: 1, fontSize: 11, lineHeight: 17, color: '#52677D' },
+  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FFF3F2', borderWidth: 1, borderColor: '#F4D8D5', borderRadius: 12, padding: 11, marginBottom: 10 },
   errorText: { flex: 1, fontSize: 11, lineHeight: 16, color: theme.colors.danger },
   messages: { flex: 1 },
   messagesContent: { paddingVertical: 13, gap: 14, flexGrow: 1, justifyContent: 'flex-end' },
   messageRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, maxWidth: '96%' },
   userRow: { alignSelf: 'flex-end' },
   assistantRow: { alignSelf: 'flex-start' },
-  smallLogo: { width: 28, height: 28, borderRadius: 10, backgroundColor: '#E1EFFB', alignItems: 'center', justifyContent: 'center' },
-  bubble: { borderRadius: 18, paddingHorizontal: 15, paddingVertical: 13, maxWidth: '100%' },
+  smallLogo: { width: 27, height: 27, borderRadius: 9, backgroundColor: '#EAF2F9', alignItems: 'center', justifyContent: 'center' },
+  bubble: { borderRadius: 17, paddingHorizontal: 14, paddingVertical: 12, maxWidth: '100%' },
   userBubble: { backgroundColor: theme.colors.blue, borderBottomRightRadius: 5 },
   assistantBubble: { backgroundColor: 'white', borderWidth: 1, borderColor: '#E3EAF1', borderBottomLeftRadius: 5 },
-  systemBubble: { backgroundColor: '#EAF2F9', borderWidth: 1, borderColor: '#DCE7F1' },
+  systemBubble: { backgroundColor: '#EDF3F8', borderWidth: 1, borderColor: '#E0E8F0' },
   messageText: { fontSize: 14, lineHeight: 21 },
   userText: { color: 'white' },
   assistantText: { color: '#26384B' },
   controls: { gap: 7, paddingTop: 9 },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, backgroundColor: 'white', borderWidth: 1, borderColor: '#DCE5EE', borderRadius: 22, padding: 8, shadowColor: '#163B5C', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, backgroundColor: 'white', borderWidth: 1, borderColor: '#DCE5EE', borderRadius: 20, padding: 7, shadowColor: '#163B5C', shadowOpacity: 0.035, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   input: { flex: 1, minHeight: 46, maxHeight: 112, color: '#26384B', fontSize: 14, paddingHorizontal: 9, paddingVertical: 11, textAlignVertical: 'center' },
-  callIconButton: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D7E6F3' },
+  callIconButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D7E6F3' },
   callActive: { backgroundColor: '#159B65', borderColor: '#159B65' },
-  sendButton: { width: 46, height: 46, borderRadius: 16, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
+  sendButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.48 },
   hint: { textAlign: 'center', fontSize: 10, lineHeight: 15, color: '#78899B' },
-  footer: { textAlign: 'center', fontSize: 9, lineHeight: 14, color: '#8291A2', paddingVertical: 9 },
+  footer: { textAlign: 'center', fontSize: 9, lineHeight: 14, color: '#8291A2', paddingVertical: 7 },
 });
