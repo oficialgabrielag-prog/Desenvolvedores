@@ -118,7 +118,7 @@ export default function AdminScreen() {
               <Text style={s.meta}>Método: {p.payment_method==='unitel_money'?'Unitel Money':'Multicaixa Express'} · Pagador: {p.payer_phone}</Text>
               <Text style={s.meta}>Referência: {p.transaction_reference}</Text>
               <Text style={s.meta}>Pedido: {new Date(p.created_at).toLocaleString('pt-AO')}</Text>
-              <Text style={s.document}>Comprovativo enviado para WhatsApp pelo cliente. Confirme a entrada do dinheiro na conta antes de activar.</Text>
+              <Text style={s.document}>{p.whatsapp_sent_at ? 'O utilizador confirmou o envio do comprovativo pelo WhatsApp. Confirme a transacção real antes de activar.' : 'Pedido registado; o utilizador ainda não confirmou o envio do comprovativo. Aguarde a prova e confirme a entrada do dinheiro antes de activar.'}</Text>
               <View style={s.actions}>
                 <Pressable disabled={!!working} onPress={()=>void reviewPayment(p.id,'approved')} style={[s.button,s.approve]}><Text style={[s.buttonText,{color:'white'}]}>Confirmar e activar</Text></Pressable>
                 <Pressable disabled={!!working} onPress={()=>void reviewPayment(p.id,'rejected')} style={[s.button,s.reject]}><Text style={s.buttonText}>Rejeitar</Text></Pressable>
