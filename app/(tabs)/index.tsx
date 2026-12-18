@@ -18,7 +18,8 @@ export default function Home() {
     { icon: 'chatbubbles-outline', title: 'Feed de Saúde', subtitle: 'Partilhar, comentar e receber apoio', path: '/(tabs)/feed' },
     { icon: 'sparkles-outline', title: 'MEDLINK AI', subtitle: 'Laboratório experimental de inteligência artificial', path: '/(tabs)/ai' },
     { icon: 'medkit-outline', title: 'Unidades de saúde', subtitle: 'Consultar hospitais e clínicas', path: '/(tabs)/services' },
-    { icon: 'calendar-outline', title: 'Consultas', subtitle: 'Solicitar e acompanhar pedidos', path: '/(tabs)/appointments' },\n    { icon: 'card-outline', title: 'Planos e pagamentos', subtitle: 'Subscrições e activação manual', path: '/(tabs)/plans' },
+    { icon: 'calendar-outline', title: 'Consultas', subtitle: 'Solicitar e acompanhar pedidos', path: '/(tabs)/appointments' },
+    { icon: 'card-outline', title: 'Planos e pagamentos', subtitle: 'Subscrições e activação manual', path: '/(tabs)/plans' },
     { icon: 'clipboard-outline', title: 'Painel do profissional', subtitle: 'Gerir pedidos de consulta (perfis verificados)', path: '/(tabs)/provider-appointments' },
   ] as const;
 
