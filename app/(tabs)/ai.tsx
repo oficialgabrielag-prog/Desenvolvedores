@@ -130,9 +130,10 @@ export default function MedlinkBrainScreen() {
           const content = (await reader.readAll()).trim();
           if (!content) return;
           const isLocalUser = participantInfo.identity === room?.localParticipant.identity;
+          if (isLocalUser) return;
           appendMessage({
             id: 'stream-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-            role: isLocalUser ? 'user' : 'assistant',
+            role: 'assistant',
             text: content,
           });
         } catch {
@@ -270,13 +271,13 @@ export default function MedlinkBrainScreen() {
     setError('');
     try {
       const room = await ensureSession(false);
+      await room.localParticipant.sendText(text, { topic: 'lk.chat' });
       setDraft('');
       appendMessage({ id: 'user-' + Date.now(), role: 'user', text });
-      await room.localParticipant.sendText(text, { topic: 'lk.chat' });
     } catch (cause) {
-      if (!(cause instanceof Error && cause.message === 'A ligação está a iniciar. Aguarde um momento.')) {
-        // ensureSession already exposes the actionable error.
-      }
+      const reason = cause instanceof Error ? cause.message : 'Não foi possível enviar a mensagem ao MEDLINK Brain.';
+      setError(reason);
+      setDraft(text);
     } finally {
       setSending(false);
     }
