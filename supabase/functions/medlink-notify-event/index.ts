@@ -19,7 +19,7 @@ Deno.serve(async (req: Request) => {
   if (!authorization || !url || !anon || !service) return json({ error: 'Server configuration or authentication missing.' }, 500);
 
   const authClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
-  const token = authorization.replace(/^Bearer\\s+/i, '');
+  const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
   const { data: auth, error: authError } = await authClient.auth.getUser(token);
   if (authError || !auth.user) return json({ error: 'Invalid session.' }, 401);
 
