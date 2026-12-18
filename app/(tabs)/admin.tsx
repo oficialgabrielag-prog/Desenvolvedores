@@ -16,9 +16,10 @@ type Appointment = { id: string; professional_id: string | null; facility_id: st
 type Plan = { id:string; name:string; code:string; audience:string; description:string; price_aoa:number; duration_days:number; is_active:boolean; features:string[] };
 type Payment = { id:string; user_id:string; plan_name:string; amount_aoa:number; payment_method:string; payer_phone:string; transaction_reference:string; created_at:string; whatsapp_sent_at:string|null; profile?:{full_name:string;phone:string|null}|null };
 type ActiveSubscription = {id:string;user_id:string;payment_request_id:string;starts_at:string;ends_at:string;plan?:{name:string;code:string}|null;profile?:{full_name:string;phone:string|null}|null};
-type Dashboard = { pending_professionals: Professional[]; pending_facilities: Facility[]; pending_appointments: Appointment[]; pending_payments:Payment[]; active_subscriptions_list:ActiveSubscription[]; plans:Plan[]; billing:{commission_percent:number;active_subscriptions:number;approved_payments:number} };
+type FeedReport = {id:string;post_id:string;reporter_id:string;reason:string;created_at:string;post?:{content:string;author_id:string}|null;reporter_profile?:{full_name:string}|null;author_profile?:{full_name:string}|null};
+type Dashboard = { pending_professionals: Professional[]; pending_facilities: Facility[]; pending_appointments: Appointment[]; pending_payments:Payment[]; pending_feed_reports:FeedReport[]; active_subscriptions_list:ActiveSubscription[]; plans:Plan[]; billing:{commission_percent:number;active_subscriptions:number;approved_payments:number} };
 
-const empty: Dashboard = { pending_professionals: [], pending_facilities: [], pending_appointments: [], pending_payments:[], active_subscriptions_list:[], plans:[], billing:{commission_percent:10,active_subscriptions:0,approved_payments:0} };
+const empty: Dashboard = { pending_professionals: [], pending_facilities: [], pending_appointments: [], pending_payments:[], pending_feed_reports:[], active_subscriptions_list:[], plans:[], billing:{commission_percent:10,active_subscriptions:0,approved_payments:0} };
 
 export default function AdminScreen() {
   const [data, setData] = useState<Dashboard>(empty);
@@ -41,6 +42,7 @@ export default function AdminScreen() {
       pending_facilities: Array.isArray(response?.pending_facilities) ? response.pending_facilities : [],
       pending_appointments: Array.isArray(response?.pending_appointments) ? response.pending_appointments : [],
       pending_payments: Array.isArray(response?.pending_payments) ? response.pending_payments : [],
+      pending_feed_reports: Array.isArray(response?.pending_feed_reports) ? response.pending_feed_reports : [],
       active_subscriptions_list: Array.isArray(response?.active_subscriptions_list) ? response.active_subscriptions_list : [],
       plans: Array.isArray(response?.plans) ? response.plans : [],
       billing: response?.billing ?? {commission_percent:10,active_subscriptions:0,approved_payments:0},
@@ -168,6 +170,22 @@ export default function AdminScreen() {
               <Pressable onPress={()=>void savePlan(plan)} disabled={!!working} style={[s.button,s.approve,{marginTop:12}]}><Text style={[s.buttonText,{color:'white'}]}>Guardar plano</Text></Pressable>
             </View>;
           })}
+
+          <Text style={s.section}>MODERAÇÃO DO FEED · DENÚNCIAS</Text>
+          {data.pending_feed_reports.length===0 ? <Text style={s.empty}>Não existem denúncias pendentes.</Text> : data.pending_feed_reports.map(report=>(
+            <View key={report.id} style={s.card}>
+              <Text style={s.cardTitle}>Publicação denunciada</Text>
+              <Text style={s.meta}>Autor: {report.author_profile?.full_name??report.post?.author_id??'Membro MEDLINK'}</Text>
+              <Text style={s.meta}>Denunciante: {report.reporter_profile?.full_name??report.reporter_id}</Text>
+              <Text style={s.document}>Motivo: {report.reason}</Text>
+              <Text style={s.meta}>{report.post?.content??'Conteúdo não disponível'}</Text>
+              <Text style={s.document}>Recebida: {new Date(report.created_at).toLocaleString('pt-AO')}</Text>
+              <View style={s.actions}>
+                <Pressable disabled={!!working} onPress={()=>void act(report.id,{action:'review_feed_report',report_id:report.id,decision:'hidden'},'Publicação ocultada e denúncia analisada.')} style={[s.button,s.reject]}><Text style={s.buttonText}>Ocultar publicação</Text></Pressable>
+                <Pressable disabled={!!working} onPress={()=>void act(report.id,{action:'review_feed_report',report_id:report.id,decision:'dismissed'},'Denúncia arquivada.')} style={[s.button,{backgroundColor:'#EAF1F8'}]}><Text style={s.buttonText}>Arquivar denúncia</Text></Pressable>
+              </View>
+            </View>
+          ))}
 
           <Text style={s.section}>VERIFICAÇÃO DE PROFISSIONAIS</Text>
           {data.pending_professionals.length === 0 ? <Text style={s.empty}>Não existem pedidos pendentes.</Text> : data.pending_professionals.map(item => (
