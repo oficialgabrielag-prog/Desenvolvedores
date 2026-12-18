@@ -106,20 +106,25 @@ export default function MedlinkBrainScreen() {
       }
 
       room = new Room();
-      room.registerTextStreamHandler('lk.transcription', async (reader, participantInfo) => {
+      const receiveTextStream = async (reader: { readAll: () => Promise<string> }, participantInfo: { identity: string }) => {
         try {
-          const transcript = (await reader.readAll()).trim();
-          if (!transcript) return;
+          const content = (await reader.readAll()).trim();
+          if (!content) return;
           const isLocalUser = participantInfo.identity === room?.localParticipant.identity;
           appendMessage({
-            id: 'transcript-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+            id: 'stream-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
             role: isLocalUser ? 'user' : 'assistant',
-            text: transcript,
+            text: content,
           });
         } catch {
           // Ignore interrupted text streams.
         }
-      });
+      };
+
+      // Agent Builder publica respostas de texto no tópico lk.chat.
+      // Transcrições de voz continuam a chegar em lk.transcription.
+      room.registerTextStreamHandler('lk.chat', receiveTextStream);
+      room.registerTextStreamHandler('lk.transcription', receiveTextStream);
 
       room.on(RoomEvent.Disconnected, () => {
         setConnected(false);
