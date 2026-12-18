@@ -28,6 +28,7 @@ const NOTIFICATION_ROUTES = new Set([
   '/(tabs)/health-passport',
   '/(tabs)/provider-appointments',
   '/(tabs)/admin',
+  '/(tabs)/plans',
 ]);
 
 function getNotificationRoute(data: Record<string, unknown> | undefined): string | null {
@@ -38,6 +39,8 @@ function getNotificationRoute(data: Record<string, unknown> | undefined): string
   if (data?.type === 'provider_appointment') return '/(tabs)/provider-appointments';
   if (data?.type === 'professional_verified' || data?.type === 'facility_verified') return '/(tabs)/profile';
   if (data?.type === 'test') return '/(tabs)/emergency-settings';
+  if (data?.type === 'subscription_status') return '/(tabs)/plans';
+  if (data?.type === 'payment_pending') return '/(tabs)/admin';
   return null;
 }
 
