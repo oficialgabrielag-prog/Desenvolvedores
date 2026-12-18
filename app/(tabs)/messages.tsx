@@ -24,13 +24,12 @@ export default function MessagesInbox(){
    .order('created_at',{ascending:false}).limit(100);
   if(queryError){setError('Não foi possível carregar as conversas. Verifique a ligação e as permissões da sua conta.');setLoading(false);return;}
   const conversations=(rows??[]) as Conversation[];
+  const otherIds=[...new Set(conversations.map(conversation=>conversation.patient_id===userId?conversation.professional_user_id:conversation.patient_id))];
+  const {data:resolved}=await supabase.functions.invoke('medlink-social',{body:{action:'resolve_profiles',user_ids:otherIds}});
   const mapped=await Promise.all(conversations.map(async conversation=>{
    const otherId=conversation.patient_id===userId?conversation.professional_user_id:conversation.patient_id;
-   const [{data:profile},{data:latest}]=await Promise.all([
-    supabase!.from('profiles').select('full_name').eq('id',otherId).maybeSingle(),
-    supabase!.from('health_private_messages').select('content,created_at').eq('conversation_id',conversation.id).order('created_at',{ascending:false}).limit(1).maybeSingle()
-   ]);
-   return {id:conversation.id,name:profile?.full_name||'Utilizador MEDLINK',preview:latest?.content||'Conversa iniciada. Envie uma mensagem.',date:latest?.created_at||conversation.created_at||'',conversationId:conversation.id};
+   const {data:latest}=await supabase!.from('health_private_messages').select('content,created_at').eq('conversation_id',conversation.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
+   return {id:conversation.id,name:resolved?.names?.[otherId]||'Membro MEDLINK',preview:latest?.content||'Conversa iniciada. Envie uma mensagem.',date:latest?.created_at||conversation.created_at||'',conversationId:conversation.id};
   }));
   mapped.sort((a,b)=>new Date(b.date||0).getTime()-new Date(a.date||0).getTime());
   setItems(mapped);setError('');setLoading(false);
