@@ -104,7 +104,7 @@ export default function PlansScreen(){
     <Text style={s.label}>Referência / ID da transacção</Text>
     <TextInput value={reference} onChangeText={setReference} placeholder="Referência apresentada após pagamento" autoCapitalize="characters" style={s.input}/>
     <Pressable disabled={busy||!selected} onPress={()=>void createRequest()} style={[s.submit,(busy||!selected)&&s.disabled]}>{busy?<ActivityIndicator color="white"/>:<><Ionicons name="logo-whatsapp" size={19} color="white"/><Text style={s.submitText}>Registar pedido e enviar comprovativo</Text></>}</Pressable>
-    {createdId!==''&&waOpened&&<Pressable disabled={busy} onPress={()=>void confirmSent()} style={s.confirm}><Text style={s.confirmText}>Já enviei o comprovativo no WhatsApp</Text></Pressable>}
+    {createdId!==''&&<><Pressable disabled={busy} onPress={()=>void Linking.openURL('https://wa.me/244976848444?text='+encodeURIComponent('MEDLINK · Pedido '+createdId+'. Vou anexar o comprovativo nesta conversa.'))} style={s.confirm}><Text style={s.confirmText}>{waOpened?'Abrir WhatsApp novamente':'Abrir WhatsApp para enviar comprovativo'}</Text></Pressable><Pressable disabled={busy} onPress={()=>void confirmSent()} style={[s.confirm,{backgroundColor:'#EAF3FB'}]}><Text style={[s.confirmText,{color:theme.colors.blue}]}>Já enviei o comprovativo</Text></Pressable></>}
     <Text style={s.help}>O envio pelo WhatsApp exige que anexe manualmente a imagem ou PDF do comprovativo na conversa. O pedido ficará pendente até à confirmação do administrador.</Text>
    </View>
    <Text style={s.section}>HISTÓRICO DE PEDIDOS</Text>
