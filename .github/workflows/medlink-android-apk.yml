@@ -2,20 +2,6 @@ name: MEDLINK Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - medlink-native-app
-    paths:
-      - .github/workflows/medlink-android-apk.yml
-      - app/**
-      - lib/**
-      - constants/**
-      - assets/**
-      - package.json
-      - package-lock.json
-      - app.json
-      - eas.json
-      - tsconfig.json
 
 concurrency:
   group: medlink-preview-apk
