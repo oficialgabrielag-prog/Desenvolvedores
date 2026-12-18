@@ -5,6 +5,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
@@ -46,7 +47,7 @@ export default function MedlinkAIChat() {
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState('');
   const [connectionError, setConnectionError] = useState('');
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const refreshHealth = useCallback(async () => {
     if (!isMedlinkAIConfigured) {
