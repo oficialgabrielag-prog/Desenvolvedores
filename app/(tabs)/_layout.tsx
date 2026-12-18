@@ -35,6 +35,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="provider-appointments" options={{ href: null }} />
       <Tabs.Screen name="admin" options={{ href: null }} />
       <Tabs.Screen name="plans" options={{ href: null }} />
+      <Tabs.Screen name="people" options={{ href: null }} />
+      <Tabs.Screen name="notifications" options={{ href: null }} />
     </Tabs>
   );
 }
