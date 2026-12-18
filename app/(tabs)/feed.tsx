@@ -38,8 +38,8 @@ export default function HealthFeed() {
       setPosts(rows);
       const ids = [...new Set(rows.map(row => row.author_id))];
       if (ids.length) {
-        const { data: profiles } = await supabase.from('profiles').select('id,full_name').in('id', ids);
-        setNames(Object.fromEntries((profiles ?? []).map((p: any) => [p.id, p.full_name || 'Utilizador MEDLINK'])));
+        const { data: resolved } = await supabase.functions.invoke('medlink-social', { body: { action: 'resolve_profiles', user_ids: ids } });
+        setNames(resolved?.names ?? {});
       }
     }
     setIsProfessional(Boolean(proResult.data?.length));
@@ -70,8 +70,8 @@ export default function HealthFeed() {
     setComments(current => ({ ...current, [postId]: rows }));
     const ids = [...new Set(rows.map(row => row.author_id))];
     if (ids.length) {
-      const { data: profiles } = await supabase.from('profiles').select('id,full_name').in('id', ids);
-      setNames(current => ({ ...current, ...Object.fromEntries((profiles ?? []).map((p: any) => [p.id, p.full_name || 'Utilizador MEDLINK'])) }));
+      const { data: resolved } = await supabase.functions.invoke('medlink-social', { body: { action: 'resolve_profiles', user_ids: ids } });
+      setNames(current => ({ ...current, ...(resolved?.names ?? {}) }));
     }
   }
 
@@ -93,6 +93,33 @@ export default function HealthFeed() {
       const { data: profiles } = await supabase.from('profiles').select('id,full_name').in('id', ids);
       setNames(current => ({ ...current, ...Object.fromEntries((profiles ?? []).map((p: any) => [p.id, p.full_name || 'Utilizador MEDLINK'])) }));
     }
+  }
+
+  function openPostMenu(post: Post) {
+    if (post.author_id === userId) {
+      Alert.alert('Opções da publicação', 'O que pretende fazer?', [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Eliminar publicação', style: 'destructive', onPress: () => Alert.alert('Confirmar eliminação', 'Esta publicação será removida do Feed.', [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Eliminar', style: 'destructive', onPress: async () => {
+            if (!supabase) return;
+            const { error } = await supabase.from('health_feed_posts').delete().eq('id', post.id).eq('author_id', userId);
+            if (error) return Alert.alert('Não foi possível eliminar', 'Tente novamente.');
+            setPosts(current => current.filter(item => item.id !== post.id));
+          } },
+        ]) },
+      ]);
+      return;
+    }
+    Alert.alert('Opções da publicação', 'Pode denunciar esta publicação à equipa MEDLINK.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Denunciar publicação', style: 'destructive', onPress: async () => {
+        if (!supabase) return;
+        const { data, error } = await supabase.functions.invoke('medlink-social', { body: { action: 'report_post', post_id: post.id, reason: 'Conteúdo inadequado' } });
+        if (error || data?.error) return Alert.alert('Denúncia não enviada', data?.error ?? 'Tente novamente.');
+        Alert.alert('Denúncia enviada', 'A equipa MEDLINK poderá rever esta publicação.');
+      } },
+    ]);
   }
 
   async function helpPatient(post: Post) {
@@ -140,7 +167,7 @@ export default function HealthFeed() {
                   <Text style={s.author}>{names[post.author_id] ?? 'Utilizador MEDLINK'}</Text>
                   <Text style={s.date}>{new Date(post.created_at).toLocaleString('pt-AO')}</Text>
                 </View>
-                <Ionicons name="ellipsis-horizontal" size={18} color="#94A3B8"/>
+                <Pressable onPress={() => openPostMenu(post)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><Ionicons name="ellipsis-horizontal" size={20} color="#94A3B8"/></Pressable>
               </View>
               <Text style={s.postText}>{post.content}</Text>
               <View style={s.actions}>
