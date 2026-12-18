@@ -8,7 +8,6 @@ from datetime import date, datetime
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
-
 _REQUIRED_FIELDS = {
     "dataset_id",
     "source_name",
