@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { AudioSession, LiveKitRoom, useLocalParticipant, useTracks, VideoTrack, isTrackReference } from '@livekit/react-native';
@@ -17,6 +17,7 @@ export default function PatientCallScreen() {
   const [credentials, setCredentials] = useState<CallCredentials | null>(null);
   const [loading, setLoading] = useState(!isIncoming);
   const [error, setError] = useState('');
+  const [permissionSettings, setPermissionSettings] = useState(false);
 
   useEffect(() => {
     if (!accepted) return;
@@ -25,11 +26,18 @@ export default function PatientCallScreen() {
       if (!supabase || !conversationId) { setError('Conversa indisponível.'); setLoading(false); return; }
       try {
         if (Platform.OS === 'android') {
-          const audio = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
-          if (audio !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('Permita o acesso ao microfone para iniciar a chamada.');
-          if (videoMode) {
-            const camera = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
-            if (camera !== PermissionsAndroid.RESULTS.GRANTED) throw new Error('Permita o acesso à câmara para iniciar a videochamada.');
+          const permissions = videoMode
+            ? [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO, PermissionsAndroid.PERMISSIONS.CAMERA]
+            : [PermissionsAndroid.PERMISSIONS.RECORD_AUDIO];
+          const results = await PermissionsAndroid.requestMultiple(permissions);
+          const audio = results[PermissionsAndroid.PERMISSIONS.RECORD_AUDIO];
+          const camera = videoMode ? results[PermissionsAndroid.PERMISSIONS.CAMERA] : PermissionsAndroid.RESULTS.GRANTED;
+          if (audio !== PermissionsAndroid.RESULTS.GRANTED || camera !== PermissionsAndroid.RESULTS.GRANTED) {
+            const blocked = audio === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN || camera === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN;
+            if (active) setPermissionSettings(blocked);
+            throw new Error(videoMode
+              ? 'Para iniciar a videochamada, autorize o microfone e a câmara nas permissões do MEDLINK.'
+              : 'Para iniciar a chamada, autorize o microfone nas permissões do MEDLINK.');
           }
         }
         await AudioSession.startAudioSession();
@@ -51,7 +59,7 @@ export default function PatientCallScreen() {
 
   if (isIncoming && !accepted) return <View style={s.incomingPage}><View style={s.incomingAvatar}><Ionicons name={videoMode ? 'videocam' : 'call'} size={34} color="white"/></View><Text style={s.incomingTitle}>{videoMode ? 'Videochamada recebida' : 'Chamada de voz recebida'}</Text><Text style={s.incomingText}>Uma pessoa da sua conversa privada está a chamar. A câmara e o microfone só serão activados se aceitar.</Text><View style={s.incomingActions}><Pressable style={s.decline} onPress={()=>router.back()}><Ionicons name="call" size={20} color="white"/><Text style={s.incomingButtonText}>Recusar</Text></Pressable><Pressable style={s.accept} onPress={()=>{setLoading(true);setAccepted(true);}}><Ionicons name="call" size={20} color="white"/><Text style={s.incomingButtonText}>Aceitar</Text></Pressable></View></View>;
   if (loading) return <View style={s.loading}><ActivityIndicator color={theme.colors.blue} size="large"/><Text style={s.loadingText}>A preparar a chamada segura…</Text></View>;
-  if (error || !credentials) return <View style={s.errorPage}><Ionicons name="call-outline" size={42} color={theme.colors.blue}/><Text style={s.errorTitle}>Chamada indisponível</Text><Text style={s.errorText}>{error || 'Não foi possível ligar.'}</Text><Pressable style={s.endButton} onPress={()=>router.back()}><Text style={s.endText}>Voltar</Text></Pressable></View>;
+  if (error || !credentials) return <View style={s.errorPage}><Ionicons name="call-outline" size={42} color={theme.colors.blue}/><Text style={s.errorTitle}>Chamada indisponível</Text><Text style={s.errorText}>{error || 'Não foi possível ligar.'}</Text>{permissionSettings && <Pressable style={s.endButton} onPress={()=>void Linking.openSettings()}><Text style={s.endText}>Abrir permissões da aplicação</Text></Pressable>}<Pressable style={[s.endButton,{backgroundColor:'#EAF3FB'}]} onPress={()=>router.back()}><Text style={[s.endText,{color:theme.colors.blue}]}>Voltar</Text></Pressable></View>;
 
   return <LiveKitRoom serverUrl={credentials.server_url} token={credentials.participant_token} connect={true} audio={true} video={videoMode} options={{ adaptiveStream: { pixelDensity: 'screen' } }}>
     <CallRoomControls videoMode={videoMode} onEnd={()=>router.back()}/>
