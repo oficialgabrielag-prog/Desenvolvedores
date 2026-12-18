@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
@@ -99,6 +100,12 @@ export default function Services() {
         <View style={s.headingIcon}><Ionicons name="medkit" size={23} color={theme.colors.blue} /></View>
       </View>
 
+      <Pressable style={s.applyButton} onPress={() => router.push('/apply?kind=facility')}>
+        <Ionicons name="business-outline" size={17} color="white" />
+        <Text style={s.applyButtonText}>Represento uma unidade — candidatar</Text>
+        <Ionicons name="arrow-forward" size={16} color="white" />
+      </Pressable>
+
       <View style={s.searchBox}>
         <Ionicons name="search" size={19} color="#8B9BAE" />
         <TextInput
@@ -174,6 +181,8 @@ const s = StyleSheet.create({
   title: { fontSize: 24, fontWeight: '900', color: theme.colors.navy },
   subtitle: { fontSize: 11, lineHeight: 16, color: theme.colors.muted, marginTop: 5 },
   headingIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: theme.colors.blueLight, alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
+  applyButton: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, backgroundColor: theme.colors.blue, borderRadius: 12, paddingHorizontal: 13, marginBottom: 12 },
+  applyButtonText: { color: 'white', fontSize: 11, fontWeight: '900', flex: 1 },
   searchBox: { height: 49, flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: 'white', borderWidth: 1, borderColor: theme.colors.border, borderRadius: 14, paddingHorizontal: 13 },
   input: { flex: 1, color: theme.colors.text, fontSize: 12, paddingVertical: 10 },
   chips: { gap: 8, paddingVertical: 15, paddingRight: 20 },
