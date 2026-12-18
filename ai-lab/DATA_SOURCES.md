@@ -326,3 +326,15 @@ No participant data should be collected in this phase. No licence or corpus appr
 - The LABDAPS Portuguese clinical dataset is mixed-license and may only be reconsidered at record/source level; it is not approved as a whole.
 - Open-Patients is blocked by the current license policy.
 - The training manifest gate remains unchanged. No source was newly approved and no training was started.
+
+
+## PMC Open Access per-article metadata audit filter — 18 December 2026
+
+- Implementation: `medlink_brain/filter_pmc_oa_metadata.py`; tests: `tests/test_filter_pmc_oa_metadata.py`.
+- This is a **metadata-only audit**, not a downloader. It accepts JSONL records exported through an official PMC route (PMC OA Web Service, OAI-PMH, E-Utilities or BioC); it does not scrape article pages, fetch full text, retrieve package files, or contact PMC.
+- Each input record must include PMCID, official PMC article URL, SPDX license, canonical Creative Commons license URL, human-verification flags for the article license statement, underlying source rights and explicit model-training permission, attribution, authors, and confirmation that the record is clinical content.
+- Allowlist: exactly `CC0-1.0` and `CC-BY-4.0`. Reject CC BY-SA, CC BY-NC, custom, missing, malformed, conflicting or unverifiable metadata. CC BY requires an attribution statement. Article URL must match the PMCID on the official `pmc.ncbi.nlm.nih.gov/articles/PMC…/` host.
+- Bounds: maximum 500 records, 20 MiB input file and 64 KiB per JSONL line. Outputs are only `data/quarantine/pmc/` metadata review queue and report.
+- Even a record that passes the metadata checks is labelled `eligible_for_human_review_only`; it is not approved. The report always sets `rights_confirmed=false`, `training_allowed=false`, and `corpus_text_downloaded=false`.
+- Important existing gate: clinical records are marked `health_data=true`, while the current MEDLINK training manifest validator blocks `health_data=true`. This implementation deliberately does not weaken or bypass that safety gate. A separate privacy/ethics policy and explicit approval would be required before any future medical-data training design.
+- **Current status:** filter and tests committed; no PMC metadata or article text was acquired; no training was run. The next step is to obtain a small official metadata export and manually verify the article-level license statements and rights evidence before considering any clinical-data use.
