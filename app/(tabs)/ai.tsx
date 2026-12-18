@@ -45,6 +45,8 @@ export default function MedlinkBrainScreen() {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
+  const [awaitingResponse, setAwaitingResponse] = useState(false);
+  const responseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [cameraConsent, setCameraConsent] = useState(false);
   const [permissionSettings, setPermissionSettings] = useState(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
@@ -157,6 +159,11 @@ export default function MedlinkBrainScreen() {
         try {
           const content = (await reader.readAll()).trim();
           if (!content) return;
+          if (responseTimeoutRef.current) clearTimeout(responseTimeoutRef.current);
+          responseTimeoutRef.current = null;
+          setAwaitingResponse(false);
+          setError('');
+          console.info('[MEDLINK Brain] resposta recebida', { topic: 'lk.chat', chars: content.length });
           const isLocalUser = participantInfo.identity === room?.localParticipant.identity;
           if (isLocalUser) return;
           appendMessage({
@@ -164,8 +171,8 @@ export default function MedlinkBrainScreen() {
             role: 'assistant',
             text: content,
           });
-        } catch {
-          // Ignore interrupted text streams.
+        } catch (streamError) {
+          console.error('[MEDLINK Brain] falha ao ler stream de texto', streamError);
         }
       };
 
@@ -196,7 +203,9 @@ export default function MedlinkBrainScreen() {
         }
       });
 
+      console.info('[MEDLINK Brain] a ligar à sala LiveKit', { server_url: data.server_url, language: preferredLanguage });
       await room.connect(data.server_url, data.participant_token);
+      console.info('[MEDLINK Brain] sala ligada', { remoteParticipants: room.remoteParticipants.size });
       setAgentAudioSubscription(room, withVoice);
       if (withVoice) {
         await waitForAgent(room);
@@ -220,6 +229,7 @@ export default function MedlinkBrainScreen() {
       if (audioStarted) await AudioSession.stopAudioSession().catch(() => undefined);
       audioActiveRef.current = false;
       const reason = cause instanceof Error ? cause.message : 'Não foi possível iniciar a conversa.';
+      console.error('[MEDLINK Brain] falha ao iniciar sessão', cause);
       setError(reason);
       throw cause;
     } finally {
@@ -310,11 +320,23 @@ export default function MedlinkBrainScreen() {
     try {
       const room = await ensureSession(false);
       await waitForAgent(room);
+      console.info('[MEDLINK Brain] envio de mensagem', { topic: 'lk.chat', chars: text.length });
       await room.localParticipant.sendText(text, { topic: 'lk.chat' });
       setDraft('');
       appendMessage({ id: 'user-' + Date.now(), role: 'user', text });
+      setAwaitingResponse(true);
+      if (responseTimeoutRef.current) clearTimeout(responseTimeoutRef.current);
+      responseTimeoutRef.current = setTimeout(() => {
+        setAwaitingResponse(false);
+        setDraft(text);
+        setError('O MEDLINK Brain não devolveu uma resposta em 30 segundos. Verifique a ligação e toque em Repetir.');
+        console.error('[MEDLINK Brain] timeout sem resposta', { topic: 'lk.chat' });
+        responseTimeoutRef.current = null;
+      }, 30000);
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : 'Não foi possível enviar a mensagem ao MEDLINK Brain.';
+      console.error('[MEDLINK Brain] falha no envio', cause);
+      setAwaitingResponse(false);
       setError(reason);
       setDraft(text);
     } finally {
@@ -329,6 +351,7 @@ export default function MedlinkBrainScreen() {
       setAgentConnected(false);
       voiceAllowedRef.current = false;
       if (room) void room.disconnect();
+      if (responseTimeoutRef.current) clearTimeout(responseTimeoutRef.current);
       if (audioActiveRef.current) void AudioSession.stopAudioSession();
     };
   }, []);
@@ -380,6 +403,7 @@ export default function MedlinkBrainScreen() {
           <Ionicons name="alert-circle-outline" size={18} color={theme.colors.danger} />
           <View style={{flex:1}}>
             <Text style={s.errorText}>{error}</Text>
+            {error.includes('não devolveu uma resposta') && <Pressable onPress={()=>{setError('');void sendMessage();}} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Repetir envio</Text></Pressable>}
             {permissionSettings && <Pressable onPress={()=>void Linking.openSettings()} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Abrir permissões da aplicação</Text></Pressable>}
           </View>
         </View>
@@ -442,7 +466,7 @@ export default function MedlinkBrainScreen() {
             {sending ? <ActivityIndicator color="white" size="small" /> : <Ionicons name="arrow-up" size={26} color="white" />}
           </Pressable>
         </View>
-        <Text style={s.hint}>{connected && !agentConnected ? 'A aguardar que o assistente entre na sala segura…' : connected ? 'MEDLINK Brain disponível. Pode enviar texto ou activar a voz.' : 'Pode escrever e enviar sem iniciar uma chamada.'}</Text>
+        <Text style={s.hint}>{awaitingResponse ? 'MEDLINK Brain está a escrever…' : connected && !agentConnected ? 'A aguardar que o assistente entre na sala segura…' : connected ? 'MEDLINK Brain disponível. Pode enviar texto ou activar a voz.' : 'Pode escrever e enviar sem iniciar uma chamada.'}</Text>
       </View>
       <Text style={s.footer}>As mensagens desta sessão não são guardadas nesta interface. Evite partilhar dados pessoais identificáveis.</Text>
     </KeyboardAvoidingView>
