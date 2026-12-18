@@ -113,13 +113,15 @@ Deno.serve(async(req:Request)=>{
    admin.from('medlink_billing_settings').select('setting_value').eq('setting_key','consultation_commission_percent').maybeSingle()
   ]);
   if(baseError)return json({error:'Não foi possível carregar o painel de administração.'},500);
-  const ids=[...(payments??[]).map((p:{user_id:string})=>p.user_id)];
+  const {data:activeRows}=await admin.from('medlink_user_subscriptions').select('id,user_id,payment_request_id,status,starts_at,ends_at,plan:medlink_subscription_plans(name,code)').eq('status','active').gt('ends_at',new Date().toISOString()).order('ends_at',{ascending:true}).limit(100);
+  const ids=[...(payments??[]).map((p:{user_id:string})=>p.user_id),...(activeRows??[]).map((p:{user_id:string})=>p.user_id)];
   const {data:profiles}=ids.length?await admin.from('profiles').select('id,full_name,phone').in('id',ids):{data:[]};
   const profileMap=new Map((profiles??[]).map((p:{id:string;full_name:string;phone:string|null})=>[p.id,p]));
   const queue=(payments??[]).map((p:{user_id:string})=>({...p,profile:profileMap.get(p.user_id)??null}));
-  const {count:activeSubscriptions}=await admin.from('medlink_user_subscriptions').select('id',{count:'exact',head:true}).eq('status','active').gt('ends_at',new Date().toISOString());
+  const activeList=(activeRows??[]).map((p:{user_id:string})=>({...p,profile:profileMap.get(p.user_id)??null}));
+  const activeSubscriptions=activeList.length;
   const {count:approvedPayments}=await admin.from('medlink_payment_requests').select('id',{count:'exact',head:true}).eq('status','approved');
-  return json({...base,pending_payments:queue,plans:plans??[],billing:{commission_percent:Number(commission?.setting_value??10),active_subscriptions:activeSubscriptions??0,approved_payments:approvedPayments??0}});
+  return json({...base,pending_payments:queue,active_subscriptions_list:activeList,plans:plans??[],billing:{commission_percent:Number(commission?.setting_value??10),active_subscriptions:activeSubscriptions??0,approved_payments:approvedPayments??0}});
  }
  if(action==='review_payment'){
   const requestId=String(payload.payment_request_id??''),decision=String(payload.decision??''),note=String(payload.admin_note??'').slice(0,500);
@@ -135,6 +137,13 @@ Deno.serve(async(req:Request)=>{
   if(!id||!Number.isInteger(price)||price<0||price>100000000||!Number.isInteger(days)||days<1||days>366)return json({error:'Preço ou duração inválidos.'},400);
   const {data,error}=await admin.from('medlink_subscription_plans').update({price_aoa:price,duration_days:days,is_active:active,description,features,updated_at:new Date().toISOString()}).eq('id',id).select('id').maybeSingle();
   if(error||!data)return json({error:'Não foi possível actualizar o plano.'},500);
+  return json({success:true});
+ }
+ if(action==='suspend_subscription'){
+  const subscriptionId=String(payload.subscription_id??'');
+  const {data:sub,error:subError}=await admin.from('medlink_user_subscriptions').update({status:'suspended',updated_at:new Date().toISOString()}).eq('id',subscriptionId).eq('status','active').select('payment_request_id').maybeSingle();
+  if(subError||!sub)return json({error:'Subscrição activa não encontrada.'},404);
+  await admin.from('medlink_payment_audit').insert({payment_request_id:sub.payment_request_id,admin_id:auth.user.id,action:'subscription_suspended',note:String(payload.admin_note??'Suspensa pelo administrador').slice(0,500)});
   return json({success:true});
  }
  if(action==='update_commission'){
