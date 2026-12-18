@@ -70,3 +70,11 @@ O treino real não começa automaticamente. Primeiro validar a proveniência, re
 
 ## Limitações
 O protótipo é um modelo de investigação de próxima previsão de byte. Não é um chatbot instruído, não tem conhecimento médico validado, não diagnostica, não prescreve e não deve orientar decisões de saúde. Antes de qualquer piloto são necessários avaliação científica, revisão clínica, gestão de risco, segurança, privacidade e validação regulatória aplicável.
+
+## Amostra controlada Portuguese-PD (quarentena)
+
+A fonte candidata Portuguese-PD é histórica e não representa português angolano contemporâneo. O script de aquisição consulta apenas o endpoint de amostras do Hugging Face, com limites rígidos; não baixa os shards Parquet de vários GB.
+
+    python -m medlink_brain.acquire_portuguese_pd_sample --output-dir data/quarantine/portuguese_pd --max-rows 100 --max-text-bytes 2000000
+
+Limites máximos aceites pelo script: 500 registos e 2 MB de texto por execução. Os resultados são guardados em `data/quarantine/portuguese_pd/` e incluem texto candidato, fila de revisão, metadados e relatório SHA-256. A aquisição falha se o endpoint do dataset viewer estiver indisponível ou devolver erro. A amostra nunca é aprovada automaticamente e não pode ser usada no treino enquanto permanecer em quarentena.
