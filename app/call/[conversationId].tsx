@@ -12,11 +12,14 @@ type CallCredentials = { server_url: string; participant_token: string };
 export default function PatientCallScreen() {
   const { conversationId, mode, incoming } = useLocalSearchParams<{ conversationId: string; mode?: string; incoming?: string }>();
   const videoMode = mode === 'video';
+  const isIncoming = incoming === 'true';
+  const [accepted, setAccepted] = useState(!isIncoming);
   const [credentials, setCredentials] = useState<CallCredentials | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isIncoming);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!accepted) return;
     let active = true;
     async function connect() {
       if (!supabase || !conversationId) { setError('Conversa indisponível.'); setLoading(false); return; }
@@ -44,8 +47,9 @@ export default function PatientCallScreen() {
     }
     void connect();
     return () => { active = false; void AudioSession.stopAudioSession(); };
-  }, [conversationId, videoMode]);
+  }, [conversationId, videoMode, accepted]);
 
+  if (isIncoming && !accepted) return <View style={s.incomingPage}><View style={s.incomingAvatar}><Ionicons name={videoMode ? 'videocam' : 'call'} size={34} color="white"/></View><Text style={s.incomingTitle}>{videoMode ? 'Videochamada recebida' : 'Chamada de voz recebida'}</Text><Text style={s.incomingText}>Uma pessoa da sua conversa privada está a chamar. A câmara e o microfone só serão activados se aceitar.</Text><View style={s.incomingActions}><Pressable style={s.decline} onPress={()=>router.back()}><Ionicons name="call" size={20} color="white"/><Text style={s.incomingButtonText}>Recusar</Text></Pressable><Pressable style={s.accept} onPress={()=>{setLoading(true);setAccepted(true);}}><Ionicons name="call" size={20} color="white"/><Text style={s.incomingButtonText}>Aceitar</Text></Pressable></View></View>;
   if (loading) return <View style={s.loading}><ActivityIndicator color={theme.colors.blue} size="large"/><Text style={s.loadingText}>A preparar a chamada segura…</Text></View>;
   if (error || !credentials) return <View style={s.errorPage}><Ionicons name="call-outline" size={42} color={theme.colors.blue}/><Text style={s.errorTitle}>Chamada indisponível</Text><Text style={s.errorText}>{error || 'Não foi possível ligar.'}</Text><Pressable style={s.endButton} onPress={()=>router.back()}><Text style={s.endText}>Voltar</Text></Pressable></View>;
 
@@ -73,6 +77,7 @@ function CallRoomControls({ videoMode, onEnd }: { videoMode: boolean; onEnd: () 
 }
 
 const s=StyleSheet.create({
+ incomingPage:{flex:1,backgroundColor:'#10243B',alignItems:'center',justifyContent:'center',padding:28},incomingAvatar:{width:104,height:104,borderRadius:36,backgroundColor:theme.colors.blue,alignItems:'center',justifyContent:'center'},incomingTitle:{fontSize:22,fontWeight:'900',color:'white',marginTop:22,textAlign:'center'},incomingText:{fontSize:12,lineHeight:19,color:'#D3DFEA',textAlign:'center',marginTop:10},incomingActions:{flexDirection:'row',gap:22,marginTop:38},decline:{backgroundColor:'#D9434D',borderRadius:18,paddingHorizontal:20,paddingVertical:15,flexDirection:'row',alignItems:'center',gap:8},accept:{backgroundColor:'#159B65',borderRadius:18,paddingHorizontal:20,paddingVertical:15,flexDirection:'row',alignItems:'center',gap:8},incomingButtonText:{fontSize:12,fontWeight:'900',color:'white'},
  loading:{flex:1,backgroundColor:'#F4F8FC',alignItems:'center',justifyContent:'center',gap:12},loadingText:{fontSize:12,color:theme.colors.muted},
  errorPage:{flex:1,backgroundColor:'#F4F8FC',alignItems:'center',justifyContent:'center',padding:25},errorTitle:{fontSize:20,fontWeight:'900',color:theme.colors.navy,marginTop:15},errorText:{fontSize:12,color:theme.colors.muted,textAlign:'center',marginTop:8,lineHeight:18},endButton:{backgroundColor:theme.colors.blue,paddingHorizontal:28,paddingVertical:13,borderRadius:14,marginTop:22},endText:{color:'white',fontWeight:'900'},
  callPage:{flex:1,backgroundColor:'#11243B',justifyContent:'space-between'},videoPage:{backgroundColor:'#07182B'},remoteVideo:{...StyleSheet.absoluteFill},identity:{flex:1,alignItems:'center',justifyContent:'center',padding:28},avatar:{width:104,height:104,borderRadius:36,backgroundColor:theme.colors.blue,alignItems:'center',justifyContent:'center'},callTitle:{fontSize:18,fontWeight:'900',color:'white',marginTop:22,textAlign:'center'},callSub:{fontSize:11,color:'#D0DCE8',marginTop:8,textAlign:'center',lineHeight:17},
