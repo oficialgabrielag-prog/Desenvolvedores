@@ -12,7 +12,9 @@ type Professional = {
 };
 type Facility = { id: string; name: string; facility_type: string; province: string; municipality: string; address: string | null; phone: string | null; document_storage_path: string | null; credential_type: string | null; registration_number: string | null };
 type Appointment = { id: string; professional_id: string | null; facility_id: string | null; requested_at: string };
-type Plan = { id:string; name:string; code:string; audience:string; description:string; price_aoa:number; duration_days:number; is_active:boolean; features:string[] };\ntype Payment = { id:string; user_id:string; plan_name:string; amount_aoa:number; payment_method:string; payer_phone:string; transaction_reference:string; created_at:string; profile?:{full_name:string;phone:string|null}|null };\ntype Dashboard = { pending_professionals: Professional[]; pending_facilities: Facility[]; pending_appointments: Appointment[]; pending_payments:Payment[]; plans:Plan[]; billing:{commission_percent:number;active_subscriptions:number;approved_payments:number} };
+type Plan = { id:string; name:string; code:string; audience:string; description:string; price_aoa:number; duration_days:number; is_active:boolean; features:string[] };
+type Payment = { id:string; user_id:string; plan_name:string; amount_aoa:number; payment_method:string; payer_phone:string; transaction_reference:string; created_at:string; profile?:{full_name:string;phone:string|null}|null };
+type Dashboard = { pending_professionals: Professional[]; pending_facilities: Facility[]; pending_appointments: Appointment[]; pending_payments:Payment[]; plans:Plan[]; billing:{commission_percent:number;active_subscriptions:number;approved_payments:number} };
 
 const empty: Dashboard = { pending_professionals: [], pending_facilities: [], pending_appointments: [], pending_payments:[], plans:[], billing:{commission_percent:10,active_subscriptions:0,approved_payments:0} };
 
@@ -20,7 +22,9 @@ export default function AdminScreen() {
   const [data, setData] = useState<Dashboard>(empty);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
-  const [error, setError] = useState('');\n  const [planEdits,setPlanEdits]=useState<Record<string,{price:string;days:string;active:boolean}>>({});\n  const [commission,setCommission]=useState('10');
+  const [error, setError] = useState('');
+  const [planEdits,setPlanEdits]=useState<Record<string,{price:string;days:string;active:boolean}>>({});
+  const [commission,setCommission]=useState('10');
 
   const load = useCallback(async () => {
     if (!supabase) { setError('Ligação ao servidor indisponível.'); setLoading(false); return; }
@@ -161,7 +165,10 @@ const s=StyleSheet.create({
   cardTitle:{fontSize:14,fontWeight:'900',color:theme.colors.navy},meta:{fontSize:11,color:theme.colors.text,marginTop:5},
   document:{fontSize:10,color:theme.colors.muted,marginTop:7},actions:{flexDirection:'row',gap:8,marginTop:13},
   button:{flex:1,alignItems:'center',padding:11,borderRadius:10},approve:{backgroundColor:theme.colors.blue},reject:{backgroundColor:'#FCEBEC'},
-  buttonText:{fontSize:11,fontWeight:'900',color:theme.colors.navy},\n  input:{backgroundColor:'#F7FAFD',borderWidth:1,borderColor:theme.colors.border,borderRadius:9,padding:10,color:theme.colors.text,marginTop:5},\n  inputLabel:{fontSize:10,fontWeight:'800',color:theme.colors.muted,marginTop:9},\n  toggle:{flexDirection:'row',alignItems:'center',gap:7,marginTop:10},empty:{fontSize:11,color:theme.colors.muted,padding:12,backgroundColor:'white',borderRadius:12},
+  buttonText:{fontSize:11,fontWeight:'900',color:theme.colors.navy},
+  input:{backgroundColor:'#F7FAFD',borderWidth:1,borderColor:theme.colors.border,borderRadius:9,padding:10,color:theme.colors.text,marginTop:5},
+  inputLabel:{fontSize:10,fontWeight:'800',color:theme.colors.muted,marginTop:9},
+  toggle:{flexDirection:'row',alignItems:'center',gap:7,marginTop:10},empty:{fontSize:11,color:theme.colors.muted,padding:12,backgroundColor:'white',borderRadius:12},
   foot:{fontSize:10,lineHeight:15,color:theme.colors.muted,marginTop:18},center:{flex:1,alignItems:'center',justifyContent:'center',gap:10,backgroundColor:theme.colors.background},
   muted:{fontSize:12,color:theme.colors.muted},error:{margin:20,padding:16,backgroundColor:'#FCEBEC',borderRadius:12},errorText:{fontSize:12,color:'#9C2F36'},retry:{fontSize:12,fontWeight:'800',color:theme.colors.blue,marginTop:9},
 });
