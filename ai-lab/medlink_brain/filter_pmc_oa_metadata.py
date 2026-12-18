@@ -58,7 +58,7 @@ def classify_record(record: object) -> dict:
     ):
         reasons.append("article_url_not_matching_official_pmc_article")
     spdx = record.get("license_spdx")
-    if spdx not in ALLOWED:
+    if not isinstance(spdx, str) or spdx not in ALLOWED:
         reasons.append("license_not_allowlisted")
     elif record.get("license_url") != ALLOWED[spdx]:
         reasons.append("license_url_spdx_mismatch")
@@ -118,12 +118,21 @@ def audit(input_path: Path, output_dir: Path, max_records: int = 500) -> dict:
         raise ValueError("max_records must be between 1 and 500")
     if not input_path.is_file():
         raise ValueError(f"input JSONL not found: {input_path}")
+    if input_path.stat().st_size > 20 * 1024 * 1024:
+        raise ValueError("input JSONL exceeds the 20 MiB safety limit")
     output_dir.mkdir(parents=True, exist_ok=True)
     decisions: list[dict] = []
     with input_path.open("r", encoding="utf-8") as stream:
         for line_number, line in enumerate(stream, start=1):
             if len(decisions) >= max_records:
                 break
+            if len(line.encode("utf-8")) > 64 * 1024:
+                decisions.append({
+                    "status": "rejected_metadata",
+                    "reasons": ["line_exceeds_64_KiB"],
+                    "input_line": line_number,
+                })
+                continue
             if not line.strip():
                 continue
             try:
@@ -146,6 +155,8 @@ def audit(input_path: Path, output_dir: Path, max_records: int = 500) -> dict:
             stream.write(json.dumps(item, ensure_ascii=False) + "\n")
     report = {
         "source": "PubMed Central Open Access article metadata",
+        "input_max_bytes": 20 * 1024 * 1024,
+        "max_line_bytes": 64 * 1024,
         "input_sha256": hashlib.sha256(input_path.read_bytes()).hexdigest(),
         "records_audited": len(decisions),
         "eligible_for_human_review_only": len(eligible),
