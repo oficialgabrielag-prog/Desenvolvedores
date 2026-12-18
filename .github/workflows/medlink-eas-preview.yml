@@ -6,7 +6,20 @@ on:
     branches:
       - medlink-native-app
     paths:
-      - .github/workflows/medlink-eas-preview.yml
+      - '.github/workflows/medlink-eas-preview.yml'
+      - 'app/**'
+      - 'assets/**'
+      - 'components/**'
+      - 'constants/**'
+      - 'hooks/**'
+      - 'lib/**'
+      - 'plugins/**'
+      - 'supabase/functions/**'
+      - 'app.json'
+      - 'eas.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
 
 permissions:
   contents: write
