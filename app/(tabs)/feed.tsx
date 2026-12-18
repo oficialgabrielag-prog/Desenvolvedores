@@ -82,6 +82,8 @@ export default function HealthFeed() {
       post_id: postId, author_id: userId, parent_comment_id: replyTo?.id ?? null, content,
     });
     if (error) return Alert.alert('Não foi possível comentar', 'Tente novamente.');
+    const { data: createdComment } = await supabase.from('health_feed_comments').select('id').eq('post_id', postId).eq('author_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (createdComment?.id) void supabase.functions.invoke('medlink-notify-event', { body: { action: 'feed_comment', comment_id: createdComment.id } });
     setCommentDraft('');
     setReplyTo(null);
     const { data } = await supabase.from('health_feed_comments').select('id,post_id,author_id,parent_comment_id,content,created_at').eq('post_id', postId).order('created_at', { ascending: true }).limit(100);
