@@ -6,8 +6,8 @@ import { theme } from '@/constants/theme';
 import { registerPushDevice } from '@/lib/push';
 
 type Contact = { id: string; contact_name: string; phone: string; relationship: string | null; is_primary: boolean };
-type Preferences = { appointment_updates: boolean; health_reminders: boolean; product_updates: boolean };
-const defaults: Preferences = { appointment_updates: true, health_reminders: false, product_updates: false };
+type Preferences = { appointment_updates: boolean; health_reminders: boolean; product_updates: boolean; chat_updates: boolean; feed_updates: boolean };
+const defaults: Preferences = { appointment_updates: true, health_reminders: false, product_updates: false, chat_updates: true, feed_updates: true };
 
 export default function EmergencySettings() {
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -31,7 +31,7 @@ export default function EmergencySettings() {
     if (authError || !auth.user) { setLoading(false); Alert.alert('Sessão necessária', 'Entre na sua conta.'); return; }
     const [c, p] = await Promise.all([
       client.from('emergency_contacts').select('id,contact_name,phone,relationship,is_primary').order('is_primary', { ascending: false }).order('contact_name'),
-      client.from('notification_preferences').select('appointment_updates,health_reminders,product_updates').eq('user_id', auth.user.id).maybeSingle(),
+      client.from('notification_preferences').select('appointment_updates,health_reminders,product_updates,chat_updates,feed_updates').eq('user_id', auth.user.id).maybeSingle(),
     ]);
     if (c.error || p.error) Alert.alert('Erro', 'Não foi possível carregar as configurações.');
     else { setContacts((c.data ?? []) as Contact[]); setPrefs(p.data ? p.data as Preferences : defaults); }
@@ -127,6 +127,8 @@ export default function EmergencySettings() {
           ['appointment_updates','Actualizações de consultas','Alterações aos seus pedidos'],
           ['health_reminders','Lembretes de saúde','Lembretes que decidir configurar'],
           ['product_updates','Novidades da MEDLINK','Novas funcionalidades'],
+          ['chat_updates','Mensagens privadas','Alertas quando receber uma mensagem privada'],
+          ['feed_updates','Comentários e respostas','Alertas sobre interacções nas suas publicações'],
         ] as const).map(([key,label,desc]) => <View key={key} style={s.prefRow}><View style={{flex:1}}><Text style={s.prefTitle}>{label}</Text><Text style={s.caption}>{desc}</Text></View>{savingKey === key ? <ActivityIndicator color={theme.colors.blue}/> : <Switch value={prefs[key]} onValueChange={v => void setPreference(key,v)}/>}</View>)}
       </View>
       <Pressable style={s.testPush} onPress={() => void sendTestNotification()} disabled={sendingTest}>{sendingTest ? <ActivityIndicator color="white"/> : <><Ionicons name="notifications-outline" size={16} color="white"/><Text style={s.testPushText}>Enviar notificação de teste</Text></>}</Pressable>
