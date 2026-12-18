@@ -1,0 +1,3 @@
+drop policy if exists appointment_requests_admin_read on public.appointment_requests;
+drop trigger if exists validate_medlink_appointment_request_before_insert on public.appointment_requests;
+drop trigger if exists set_medlink_appointment_request_updated_at_before_update on public.appointment_requests;
