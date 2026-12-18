@@ -14,6 +14,7 @@ async function notifyPatient(admin:ReturnType<typeof createClient>,userId:string
  for(let i=0;i<devices.length;i+=100)await fetch('https://exp.host/--/api/v2/push/send',{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(devices.slice(i,i+100).map((d:{expo_push_token:string})=>({...msg,to:d.expo_push_token})))});
 }
 async function notifyUser(admin:ReturnType<typeof createClient>,userId:string,title:string,body:string,data:Record<string,string>){
+ await admin.from('medlink_notifications').insert({user_id:userId,title,body,notification_type:String(data.type??'general'),data});
  const {data:devices}=await admin.from('device_push_tokens').select('expo_push_token').eq('user_id',userId);
  if(!devices?.length)return;
  const msg={title,body,sound:'default',channelId:'default',priority:'high',data};
@@ -114,14 +115,15 @@ Deno.serve(async(req:Request)=>{
   ]);
   if(baseError)return json({error:'Não foi possível carregar o painel de administração.'},500);
   const {data:activeRows}=await admin.from('medlink_user_subscriptions').select('id,user_id,payment_request_id,status,starts_at,ends_at,plan:medlink_subscription_plans(name,code)').eq('status','active').gt('ends_at',new Date().toISOString()).order('ends_at',{ascending:true}).limit(100);
-  const ids=[...(payments??[]).map((p:{user_id:string})=>p.user_id),...(activeRows??[]).map((p:{user_id:string})=>p.user_id)];
+  const ids=[...(payments??[]).map((p:{user_id:string})=>p.user_id),...(activeRows??[]).map((p:{user_id:string})=>p.user_id),...(reports??[]).flatMap((r:any)=>[r.reporter_id,r.post?.author_id].filter(Boolean))];
   const {data:profiles}=ids.length?await admin.from('profiles').select('id,full_name,phone').in('id',ids):{data:[]};
   const profileMap=new Map((profiles??[]).map((p:{id:string;full_name:string;phone:string|null})=>[p.id,p]));
   const queue=(payments??[]).map((p:{user_id:string})=>({...p,profile:profileMap.get(p.user_id)??null}));
   const activeList=(activeRows??[]).map((p:{user_id:string})=>({...p,profile:profileMap.get(p.user_id)??null}));
+  const reportQueue=(reports??[]).map((r:any)=>({...r,reporter_profile:profileMap.get(r.reporter_id)??null,author_profile:profileMap.get(r.post?.author_id)??null}));
   const activeSubscriptions=activeList.length;
   const {count:approvedPayments}=await admin.from('medlink_payment_requests').select('id',{count:'exact',head:true}).eq('status','approved');
-  return json({...base,pending_payments:queue,active_subscriptions_list:activeList,plans:plans??[],billing:{commission_percent:Number(commission?.setting_value??10),active_subscriptions:activeSubscriptions??0,approved_payments:approvedPayments??0}});
+  return json({...base,pending_payments:queue,pending_feed_reports:reportQueue,active_subscriptions_list:activeList,plans:plans??[],billing:{commission_percent:Number(commission?.setting_value??10),active_subscriptions:activeSubscriptions??0,approved_payments:approvedPayments??0}});
  }
  if(action==='review_payment'){
   const requestId=String(payload.payment_request_id??''),decision=String(payload.decision??''),note=String(payload.admin_note??'').slice(0,500);
@@ -131,6 +133,21 @@ Deno.serve(async(req:Request)=>{
   const userId=result?.user_id;
   if(userId)await notifyUser(admin,userId,decision==='approved'?'MEDLINK · Plano activado':'MEDLINK · Pagamento não aprovado',decision==='approved'?'O pagamento foi confirmado. O seu plano MEDLINK já está activo.':'O pagamento ainda não foi aprovado. Consulte o administrador para mais informações.',{type:'subscription_status',status:decision});
   return json({success:true,result});
+ }
+ if(action==='review_feed_report'){
+  const reportId=String(payload.report_id??''),decision=String(payload.decision??''),note=String(payload.admin_note??'').slice(0,500);
+  if(!reportId||!['hidden','reviewed','dismissed'].includes(decision))return json({error:'Denúncia ou decisão inválida.'},400);
+  const {data:report,error:reportError}=await admin.from('health_feed_reports').select('id,post_id').eq('id',reportId).eq('status','pending').maybeSingle();
+  if(reportError||!report)return json({error:'Denúncia não encontrada ou já analisada.'},404);
+  if(decision==='hidden'){
+   const {error:hiddenError}=await admin.from('health_feed_posts').update({moderation_status:'hidden',updated_at:new Date().toISOString()}).eq('id',report.post_id);
+   if(hiddenError)return json({error:'Não foi possível ocultar a publicação.'},500);
+  }
+  const status=decision==='dismissed'?'dismissed':'reviewed';
+  const {error:updateError}=await admin.from('health_feed_reports').update({status}).eq('id',reportId);
+  if(updateError)return json({error:'Não foi possível actualizar a denúncia.'},500);
+  await admin.from('health_feed_moderation_audit').insert({report_id:reportId,post_id:report.post_id,admin_id:auth.user.id,action:decision,note:note||null});
+  return json({success:true});
  }
  if(action==='update_plan'){
   const id=String(payload.plan_id??''),price=Number(payload.price_aoa),days=Number(payload.duration_days),active=payload.is_active===true||String(payload.is_active)==='true',description=String(payload.description??'').slice(0,500),features=Array.isArray(payload.features)?payload.features.map((v:unknown)=>String(v).trim()).filter((v:string)=>v.length>0).slice(0,20):String(payload.features??'').split(String.fromCharCode(10)).map((v:string)=>v.trim()).filter((v:string)=>v.length>0).slice(0,20);
