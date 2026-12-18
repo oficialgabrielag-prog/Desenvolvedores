@@ -34,12 +34,13 @@ export default function MedlinkBrainScreen() {
   ]);
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
-  const [microphoneEnabled, setMicrophoneEnabled] = useState(true);
+  const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
   const roomRef = useRef<Room | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const audioActiveRef = useRef(false);
 
   const appendMessage = (message: ChatMessage) => {
     setMessages(current => [...current.slice(-79), message]);
@@ -52,21 +53,34 @@ export default function MedlinkBrainScreen() {
     return result === PermissionsAndroid.RESULTS.GRANTED;
   }
 
-  async function startSession() {
-    if (connecting || connected) return;
-    if (!supabase) {
-      setError('A ligação segura ao MEDLINK não está configurada.');
-      return;
+  async function ensureSession(withVoice: boolean) {
+    if (roomRef.current) {
+      if (withVoice && !microphoneEnabled) {
+        const permissionGranted = await requestMicrophonePermission();
+        if (!permissionGranted) throw new Error('Permita o acesso ao microfone para conversar por voz. Também pode continuar por texto.');
+        if (!audioActiveRef.current) {
+          await AudioSession.startAudioSession();
+          audioActiveRef.current = true;
+        }
+        await roomRef.current.localParticipant.setMicrophoneEnabled(true);
+        setMicrophoneEnabled(true);
+      }
+      return roomRef.current;
     }
+    if (connecting) throw new Error('A ligação está a iniciar. Aguarde um momento.');
+    if (!supabase) throw new Error('A ligação segura ao MEDLINK não está configurada.');
 
     setConnecting(true);
     setError('');
     let room: Room | null = null;
     let audioStarted = false;
-
     try {
-      const permissionGranted = await requestMicrophonePermission();
-      if (!permissionGranted) throw new Error('Permita o acesso ao microfone para iniciar a conversa por voz.');
+      if (withVoice) {
+        const permissionGranted = await requestMicrophonePermission();
+        if (!permissionGranted) throw new Error('Permita o acesso ao microfone ou envie a sua pergunta por texto.');
+        await AudioSession.startAudioSession();
+        audioStarted = true;
+      }
 
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData.session) {
@@ -74,13 +88,22 @@ export default function MedlinkBrainScreen() {
       }
 
       const { data, error: tokenError } = await supabase.functions.invoke('medlink-livekit-token', { body: {} });
-      if (tokenError) throw new Error(tokenError.message || 'Não foi possível obter uma sessão segura.');
-      if (!data?.server_url || !data?.participant_token) {
-        throw new Error(data?.error || 'O servidor de voz ainda não está configurado.');
+      if (tokenError) {
+        let detail = tokenError.message || 'Não foi possível obter uma sessão segura.';
+        const context = (tokenError as any).context;
+        if (context && typeof context.json === 'function') {
+          try {
+            const body = await context.json();
+            if (body?.error) detail = body.error;
+          } catch {
+            // Keep the safe fallback message.
+          }
+        }
+        throw new Error(detail);
       }
-
-      await AudioSession.startAudioSession();
-      audioStarted = true;
+      if (!data?.server_url || !data?.participant_token) {
+        throw new Error(data?.error || 'O servidor de conversa ainda não está configurado.');
+      }
 
       room = new Room();
       room.registerTextStreamHandler('lk.transcription', async (reader, participantInfo) => {
@@ -89,12 +112,12 @@ export default function MedlinkBrainScreen() {
           if (!transcript) return;
           const isLocalUser = participantInfo.identity === room?.localParticipant.identity;
           appendMessage({
-            id: `transcript-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            id: 'transcript-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
             role: isLocalUser ? 'user' : 'assistant',
             text: transcript,
           });
         } catch {
-          // A disconnected or interrupted text stream is intentionally ignored.
+          // Ignore interrupted text streams.
         }
       });
 
@@ -102,24 +125,33 @@ export default function MedlinkBrainScreen() {
         setConnected(false);
         setMicrophoneEnabled(false);
         roomRef.current = null;
-        void AudioSession.stopAudioSession();
+        if (audioActiveRef.current) {
+          audioActiveRef.current = false;
+          void AudioSession.stopAudioSession();
+        }
       });
 
       await room.connect(data.server_url, data.participant_token);
-      await room.localParticipant.setMicrophoneEnabled(true);
+      if (withVoice) await room.localParticipant.setMicrophoneEnabled(true);
       roomRef.current = room;
+      audioActiveRef.current = audioStarted;
       setConnected(true);
-      setMicrophoneEnabled(true);
+      setMicrophoneEnabled(withVoice);
       appendMessage({
-        id: `connected-${Date.now()}`,
+        id: 'connected-' + Date.now(),
         role: 'system',
-        text: 'Ligação estabelecida. Pode falar ou escrever a sua pergunta.',
+        text: withVoice
+          ? 'Ligação de voz estabelecida. Também pode escrever a sua pergunta.'
+          : 'Conversa segura iniciada. Pode escrever; toque no telefone para activar a voz.',
       });
+      return room;
     } catch (cause) {
       if (room) await room.disconnect().catch(() => undefined);
       if (audioStarted) await AudioSession.stopAudioSession().catch(() => undefined);
-      const reason = cause instanceof Error ? cause.message : 'Não foi possível iniciar a ligação.';
+      audioActiveRef.current = false;
+      const reason = cause instanceof Error ? cause.message : 'Não foi possível iniciar a conversa.';
       setError(reason);
+      throw cause;
     } finally {
       setConnecting(false);
     }
@@ -134,38 +166,51 @@ export default function MedlinkBrainScreen() {
       await room.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
       await room.disconnect().catch(() => undefined);
     }
-    await AudioSession.stopAudioSession().catch(() => undefined);
+    if (audioActiveRef.current) {
+      audioActiveRef.current = false;
+      await AudioSession.stopAudioSession().catch(() => undefined);
+    }
   }
 
-  async function toggleMicrophone() {
-    const room = roomRef.current;
-    if (!room) return;
+  async function toggleCall() {
+    if (connecting) return;
+    if (connected && microphoneEnabled) {
+      const room = roomRef.current;
+      if (!room) return;
+      await room.localParticipant.setMicrophoneEnabled(false).catch(() => undefined);
+      setMicrophoneEnabled(false);
+      if (audioActiveRef.current) {
+        audioActiveRef.current = false;
+        await AudioSession.stopAudioSession().catch(() => undefined);
+      }
+      return;
+    }
     try {
-      const next = !microphoneEnabled;
-      await room.localParticipant.setMicrophoneEnabled(next);
-      setMicrophoneEnabled(next);
+      await ensureSession(true);
     } catch {
-      setError('Não foi possível alterar o estado do microfone.');
+      // The error is displayed in the screen.
     }
   }
 
   async function sendMessage() {
     const text = draft.trim();
-    const room = roomRef.current;
-    if (!text || !room || sending) return;
+    if (!text || sending || connecting) return;
     if (text.length > 1000) {
       setError('A mensagem ultrapassa o limite de 1.000 caracteres.');
       return;
     }
 
-    setDraft('');
     setSending(true);
     setError('');
-    appendMessage({ id: `user-${Date.now()}`, role: 'user', text });
     try {
+      const room = await ensureSession(false);
+      setDraft('');
+      appendMessage({ id: 'user-' + Date.now(), role: 'user', text });
       await room.localParticipant.sendText(text, { topic: 'lk.chat' });
-    } catch {
-      setError('A mensagem não foi enviada. Verifique a ligação e tente novamente.');
+    } catch (cause) {
+      if (!(cause instanceof Error && cause.message === 'A ligação está a iniciar. Aguarde um momento.')) {
+        // ensureSession already exposes the actionable error.
+      }
     } finally {
       setSending(false);
     }
@@ -176,7 +221,7 @@ export default function MedlinkBrainScreen() {
       const room = roomRef.current;
       roomRef.current = null;
       if (room) void room.disconnect();
-      void AudioSession.stopAudioSession();
+      if (audioActiveRef.current) void AudioSession.stopAudioSession();
     };
   }, []);
 
@@ -187,19 +232,19 @@ export default function MedlinkBrainScreen() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
     >
       <View style={s.header}>
-        <View style={s.logo}><Ionicons name="sparkles" size={23} color="white" /></View>
+        <View style={s.logo}><Ionicons name="medical" size={25} color="white" /></View>
         <View style={s.headerText}>
           <Text style={s.eyebrow}>ASSISTENTE DIGITAL DE SAÚDE</Text>
           <Text style={s.title}>MEDLINK Brain</Text>
           <View style={s.statusRow}>
             <View style={[s.dot, connected ? s.online : s.offline]} />
-            <Text style={s.status}>{connecting ? 'A ligar ao LiveKit…' : connected ? 'Ligado · voz e texto' : 'Desligado'}</Text>
+            <Text style={s.status}>{connecting ? 'A ligar ao MEDLINK Brain…' : connected ? (microphoneEnabled ? 'Ligado · voz e texto' : 'Ligado · texto') : 'Pronto para conversar'}</Text>
           </View>
         </View>
       </View>
 
       <View style={s.notice}>
-        <Ionicons name="shield-checkmark-outline" size={18} color="#93610A" />
+        <Ionicons name="shield-checkmark-outline" size={19} color="#93610A" />
         <Text style={s.noticeText}>
           Informação geral de saúde. Não substitui um profissional, não diagnostica nem prescreve. Em emergência, procure assistência presencial imediata.
         </Text>
@@ -207,7 +252,7 @@ export default function MedlinkBrainScreen() {
 
       {!!error && (
         <View style={s.errorBox}>
-          <Ionicons name="alert-circle-outline" size={17} color={theme.colors.danger} />
+          <Ionicons name="alert-circle-outline" size={18} color={theme.colors.danger} />
           <Text style={s.errorText}>{error}</Text>
         </View>
       )}
@@ -224,7 +269,7 @@ export default function MedlinkBrainScreen() {
             message.role === 'user' ? s.userRow : s.assistantRow,
           ]}>
             {message.role !== 'user' && (
-              <View style={s.smallLogo}><Ionicons name="sparkles" size={13} color={theme.colors.blue} /></View>
+              <View style={s.smallLogo}><Ionicons name="medical-outline" size={15} color={theme.colors.blue} /></View>
             )}
             <View style={[
               s.bubble,
@@ -237,91 +282,81 @@ export default function MedlinkBrainScreen() {
       </ScrollView>
 
       <View style={s.controls}>
-        {!connected ? (
-          <Pressable style={[s.callButton, connecting && s.disabled]} onPress={startSession} disabled={connecting}>
-            {connecting ? <ActivityIndicator color="white" /> : <Ionicons name="call" size={19} color="white" />}
-            <Text style={s.callText}>{connecting ? 'A ligar…' : 'Iniciar conversa com MEDLINK Brain'}</Text>
-          </Pressable>
-        ) : (
-          <View style={s.callActions}>
-            <Pressable style={s.micButton} onPress={toggleMicrophone}>
-              <Ionicons name={microphoneEnabled ? 'mic' : 'mic-off'} size={20} color={theme.colors.blue} />
-              <Text style={s.actionText}>{microphoneEnabled ? 'Silenciar' : 'Activar microfone'}</Text>
-            </Pressable>
-            <Pressable style={s.endButton} onPress={endSession}>
-              <Ionicons name="call" size={18} color="white" />
-              <Text style={s.endText}>Terminar</Text>
-            </Pressable>
-          </View>
-        )}
         <View style={s.composer}>
           <TextInput
             value={draft}
             onChangeText={setDraft}
             style={s.input}
-            placeholder={connected ? 'Escreva uma pergunta…' : 'Inicie a ligação para conversar…'}
+            placeholder="Escreva a sua pergunta ao MEDLINK Brain…"
             placeholderTextColor="#8B9BAE"
             multiline
             maxLength={1000}
-            editable={connected && !sending}
+            editable={!sending && !connecting}
+            returnKeyType="send"
             accessibilityLabel="Mensagem para o MEDLINK Brain"
           />
           <Pressable
+            onPress={toggleCall}
+            disabled={connecting}
+            style={[s.callIconButton, microphoneEnabled && s.callActive, connecting && s.disabled]}
+            accessibilityRole="button"
+            accessibilityLabel={microphoneEnabled ? 'Desactivar chamada de voz' : 'Iniciar chamada de voz'}
+          >
+            {connecting ? <ActivityIndicator color={theme.colors.blue} size="small" /> : <Ionicons name={microphoneEnabled ? 'call' : 'call-outline'} size={20} color={microphoneEnabled ? 'white' : theme.colors.blue} />}
+          </Pressable>
+          <Pressable
             onPress={sendMessage}
-            disabled={!connected || !draft.trim() || sending}
-            style={[s.sendButton, (!connected || !draft.trim() || sending) && s.disabled]}
+            disabled={!draft.trim() || sending || connecting}
+            style={[s.sendButton, (!draft.trim() || sending || connecting) && s.disabled]}
             accessibilityRole="button"
             accessibilityLabel="Enviar mensagem"
           >
-            {sending ? <ActivityIndicator color="white" size="small" /> : <Ionicons name="arrow-up" size={21} color="white" />}
+            {sending ? <ActivityIndicator color="white" size="small" /> : <Ionicons name="arrow-up" size={22} color="white" />}
           </Pressable>
         </View>
+        <Text style={s.hint}>{connected ? 'Conversa ligada. Pode enviar texto ou activar a voz.' : 'Pode escrever e enviar sem iniciar uma chamada.'}</Text>
       </View>
-      <Text style={s.footer}>As mensagens desta sessão não são guardadas pelo MEDLINK nesta interface. Evite partilhar dados pessoais identificáveis.</Text>
+      <Text style={s.footer}>As mensagens desta sessão não são guardadas nesta interface. Evite partilhar dados pessoais identificáveis.</Text>
     </KeyboardAvoidingView>
   );
 }
 
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: theme.colors.background, paddingHorizontal: 16, paddingTop: 17 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 13 },
-  logo: { width: 48, height: 48, borderRadius: 16, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
+  page: { flex: 1, backgroundColor: '#F4F8FC', paddingHorizontal: 16, paddingTop: 17 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 15 },
+  logo: { width: 54, height: 54, borderRadius: 17, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
   headerText: { flex: 1 },
-  eyebrow: { fontSize: 8, fontWeight: '900', letterSpacing: 1.1, color: theme.colors.blue },
-  title: { fontSize: 20, fontWeight: '900', color: theme.colors.navy, marginTop: 2 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  online: { backgroundColor: theme.colors.success },
-  offline: { backgroundColor: theme.colors.muted },
-  status: { fontSize: 10, color: theme.colors.muted, fontWeight: '700' },
-  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FFF6DF', borderColor: '#F1E2B8', borderWidth: 1, borderRadius: 13, padding: 11, marginBottom: 10 },
-  noticeText: { flex: 1, fontSize: 10, lineHeight: 15, color: '#74551B' },
-  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 7, backgroundColor: '#FFF0F0', borderRadius: 12, padding: 10, marginBottom: 9 },
-  errorText: { flex: 1, fontSize: 10, lineHeight: 15, color: theme.colors.danger },
+  eyebrow: { fontSize: 9, fontWeight: '900', letterSpacing: 1.1, color: theme.colors.blue },
+  title: { fontSize: 22, fontWeight: '900', color: theme.colors.navy, marginTop: 2 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 5 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  online: { backgroundColor: '#159B65' },
+  offline: { backgroundColor: '#8A9AAE' },
+  status: { fontSize: 11, color: '#687B91', fontWeight: '700' },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#FFF7E5', borderColor: '#F1E2B8', borderWidth: 1, borderRadius: 15, padding: 13, marginBottom: 11 },
+  noticeText: { flex: 1, fontSize: 11, lineHeight: 17, color: '#74551B' },
+  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FFF0F0', borderRadius: 13, padding: 11, marginBottom: 10 },
+  errorText: { flex: 1, fontSize: 11, lineHeight: 16, color: theme.colors.danger },
   messages: { flex: 1 },
-  messagesContent: { paddingVertical: 10, gap: 12 },
-  messageRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, maxWidth: '94%' },
+  messagesContent: { paddingVertical: 13, gap: 14, flexGrow: 1, justifyContent: 'flex-end' },
+  messageRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, maxWidth: '96%' },
   userRow: { alignSelf: 'flex-end' },
   assistantRow: { alignSelf: 'flex-start' },
-  smallLogo: { width: 25, height: 25, borderRadius: 9, backgroundColor: theme.colors.blueLight, alignItems: 'center', justifyContent: 'center' },
-  bubble: { borderRadius: 16, paddingHorizontal: 13, paddingVertical: 11, maxWidth: '100%' },
+  smallLogo: { width: 28, height: 28, borderRadius: 10, backgroundColor: '#E1EFFB', alignItems: 'center', justifyContent: 'center' },
+  bubble: { borderRadius: 18, paddingHorizontal: 15, paddingVertical: 13, maxWidth: '100%' },
   userBubble: { backgroundColor: theme.colors.blue, borderBottomRightRadius: 5 },
-  assistantBubble: { backgroundColor: 'white', borderWidth: 1, borderColor: theme.colors.border, borderBottomLeftRadius: 5 },
-  systemBubble: { backgroundColor: '#EEF3F8', borderWidth: 1, borderColor: '#E0E8F0' },
-  messageText: { fontSize: 12, lineHeight: 18 },
+  assistantBubble: { backgroundColor: 'white', borderWidth: 1, borderColor: '#E3EAF1', borderBottomLeftRadius: 5 },
+  systemBubble: { backgroundColor: '#EAF2F9', borderWidth: 1, borderColor: '#DCE7F1' },
+  messageText: { fontSize: 14, lineHeight: 21 },
   userText: { color: 'white' },
-  assistantText: { color: theme.colors.text },
-  controls: { gap: 8, paddingTop: 7 },
-  callButton: { minHeight: 48, borderRadius: 15, backgroundColor: theme.colors.blue, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 14 },
-  callText: { color: 'white', fontSize: 12, fontWeight: '900' },
-  callActions: { flexDirection: 'row', gap: 8 },
-  micButton: { flex: 1, minHeight: 45, borderRadius: 14, backgroundColor: 'white', borderWidth: 1, borderColor: theme.colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  actionText: { color: theme.colors.blue, fontSize: 11, fontWeight: '800' },
-  endButton: { minHeight: 45, borderRadius: 14, backgroundColor: theme.colors.danger, paddingHorizontal: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
-  endText: { color: 'white', fontSize: 11, fontWeight: '900' },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, backgroundColor: 'white', borderWidth: 1, borderColor: theme.colors.border, borderRadius: 17, padding: 7 },
-  input: { flex: 1, minHeight: 42, maxHeight: 100, color: theme.colors.text, fontSize: 12, paddingHorizontal: 8, paddingVertical: 9 },
-  sendButton: { width: 42, height: 42, borderRadius: 14, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
-  disabled: { opacity: 0.45 },
-  footer: { textAlign: 'center', fontSize: 8, lineHeight: 12, color: theme.colors.muted, paddingVertical: 8 },
+  assistantText: { color: '#26384B' },
+  controls: { gap: 7, paddingTop: 9 },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, backgroundColor: 'white', borderWidth: 1, borderColor: '#DCE5EE', borderRadius: 22, padding: 8, shadowColor: '#163B5C', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  input: { flex: 1, minHeight: 46, maxHeight: 112, color: '#26384B', fontSize: 14, paddingHorizontal: 9, paddingVertical: 11, textAlignVertical: 'center' },
+  callIconButton: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D7E6F3' },
+  callActive: { backgroundColor: '#159B65', borderColor: '#159B65' },
+  sendButton: { width: 46, height: 46, borderRadius: 16, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
+  disabled: { opacity: 0.48 },
+  hint: { textAlign: 'center', fontSize: 10, lineHeight: 15, color: '#78899B' },
+  footer: { textAlign: 'center', fontSize: 9, lineHeight: 14, color: '#8291A2', paddingVertical: 9 },
 });
