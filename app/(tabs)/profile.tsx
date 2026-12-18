@@ -4,6 +4,7 @@ import {
   Alert,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -119,7 +120,7 @@ export default function Profile() {
   }
 
   return (
-    <View style={s.page}>
+    <ScrollView style={s.page} contentContainerStyle={s.pageContent} showsVerticalScrollIndicator={false}>
       <Text style={s.title}>O meu perfil</Text>
       {loading ? (
         <View style={s.loading}>
@@ -217,12 +218,13 @@ export default function Profile() {
           </View>
         </View>
       </Modal>
-    </View>
+    </ScrollView>
   );
 }
 
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: theme.colors.background, padding: 21, paddingTop: 24 },
+  page: { flex: 1, backgroundColor: theme.colors.background },
+  pageContent: { paddingHorizontal: 21, paddingTop: 24, paddingBottom: 42 },
   title: { fontSize: 25, fontWeight: '900', color: theme.colors.navy },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   muted: { fontSize: 12, color: theme.colors.muted },
@@ -234,7 +236,7 @@ const s = StyleSheet.create({
   editButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: theme.colors.blue, borderRadius: 11, paddingHorizontal: 15, paddingVertical: 10, marginTop: 15 },
   editButtonText: { fontSize: 11, fontWeight: '900', color: 'white' },
   label: { fontSize: 10, fontWeight: '900', letterSpacing: 1.2, color: '#93A0AF', marginTop: 27, marginBottom: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'white', padding: 15, borderRadius: 14, marginBottom: 8, borderWidth: 1, borderColor: theme.colors.border },
+  row: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: 'white', padding: 16, borderRadius: 15, marginBottom: 10, borderWidth: 1, borderColor: theme.colors.border },
   rowContent: { flex: 1 },
   rowText: { fontSize: 13, fontWeight: '700', color: theme.colors.text },
   rowDetail: { fontSize: 10, color: theme.colors.muted, marginTop: 3 },
