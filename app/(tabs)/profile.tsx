@@ -146,7 +146,7 @@ export default function Profile() {
           {[
             ['person-outline', 'Dados pessoais', 'Edite o seu nome e telefone'],
             ['document-text-outline', 'Passaporte de saúde', 'Consultar e gerir os seus registos'],
-            ['shield-checkmark-outline', 'Privacidade e segurança', 'Consulte as opções de privacidade'],
+            ['shield-checkmark-outline', 'Emergência e notificações', 'Gerir contactos e preferências de alertas'],
           ].map(([icon, label, detail]) => (
             <Pressable key={label} onPress={label === 'Passaporte de saúde' ? () => router.push('/(tabs)/health-passport' as any) : label === 'Privacidade e segurança' ? () => router.push('/(tabs)/emergency-settings' as any) : undefined} style={s.row}>
               <Ionicons name={icon as any} size={19} color={theme.colors.blue} />
