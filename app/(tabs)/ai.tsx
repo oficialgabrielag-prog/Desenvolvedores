@@ -392,7 +392,7 @@ const s = StyleSheet.create({
   input: { flex: 1, minHeight: 52, maxHeight: 112, color: '#26384B', fontSize: 14, paddingHorizontal: 9, paddingVertical: 11, textAlignVertical: 'center' },
   callIconButton: { width: 52, height: 52, borderRadius: 16, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D7E6F3' },
   callActive: { backgroundColor: '#159B65', borderColor: '#159B65' },
-  sendButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
+  sendButton: { width: 52, height: 52, borderRadius: 16, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.48 },
   hint: { textAlign: 'center', fontSize: 10, lineHeight: 15, color: '#78899B' },
   footer: { textAlign: 'center', fontSize: 9, lineHeight: 14, color: '#8291A2', paddingVertical: 7 },
