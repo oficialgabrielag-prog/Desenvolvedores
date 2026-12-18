@@ -149,9 +149,9 @@ export default function Profile() {
           {[
             ['person-outline', 'Dados pessoais', 'Edite o seu nome e telefone'],
             ['document-text-outline', 'Passaporte de saúde', 'Consultar e gerir os seus registos'],
-            ['shield-checkmark-outline', 'Emergência e notificações', 'Gerir contactos e preferências de alertas'],
+            ['shield-checkmark-outline', 'Emergência e notificações', 'Gerir contactos e preferências de alertas'],\n            ['card-outline', 'Planos e pagamentos', 'Consultar planos, enviar comprovativo e acompanhar activação'],
           ].map(([icon, label, detail]) => (
-            <Pressable key={label} onPress={label === 'Passaporte de saúde' ? () => router.push('/(tabs)/health-passport' as any) : label === 'Emergência e notificações' ? () => router.push('/(tabs)/emergency-settings' as any) : undefined} style={s.row}>
+            <Pressable key={label} onPress={label === 'Passaporte de saúde' ? () => router.push('/(tabs)/health-passport' as any) : label === 'Emergência e notificações' ? () => router.push('/(tabs)/emergency-settings' as any) : label === 'Planos e pagamentos' ? () => router.push('/(tabs)/plans' as any) : undefined} style={s.row}>
               <Ionicons name={icon as any} size={19} color={theme.colors.blue} />
               <View style={s.rowContent}>
                 <Text style={s.rowText}>{label}</Text>
