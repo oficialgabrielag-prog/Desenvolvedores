@@ -107,4 +107,4 @@ jobs:
           CI: "1"
         run: npx eas-cli@latest build --platform android --profile preview --non-interactive
 
-# Build updated MEDLINK preview: Brain multilingual, camera permissions, friends, notifications, feed moderation and admin.
+# Final MEDLINK preview after camera-permission settings and full social, notification and admin integration.
