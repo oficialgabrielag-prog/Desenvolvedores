@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -98,7 +99,8 @@ export default function MedlinkBrainScreen() {
         throw new Error('Inicie sessão no MEDLINK antes de conversar com o MEDLINK Brain.');
       }
 
-      const { data, error: tokenError } = await supabase.functions.invoke('medlink-livekit-token', { body: {} });
+      const preferredLanguage = await AsyncStorage.getItem('medlink-language') || 'pt-AO';
+      const { data, error: tokenError } = await supabase.functions.invoke('medlink-livekit-token', { body: { language: preferredLanguage } });
       if (tokenError) {
         let detail = tokenError.message || 'Não foi possível obter uma sessão segura.';
         const context = (tokenError as any).context;
