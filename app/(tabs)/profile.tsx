@@ -63,6 +63,12 @@ export default function Profile() {
     setPhone(mobile);
     setEditName(fullName);
     setEditPhone(mobile);
+    const {data:publicProfile}=await supabase.from('medlink_public_profiles').select('avatar_url,role,bio,province,municipality').eq('user_id',user.id).maybeSingle();
+    setPublicAvatar(publicProfile?.avatar_url??'');
+    setPublicRole(publicProfile?.role??'');
+    setPublicBio(publicProfile?.bio??'');
+    setPublicProvince(publicProfile?.province??'');
+    setPublicMunicipality(publicProfile?.municipality??'');
     setLoading(false);
   }, []);
 
