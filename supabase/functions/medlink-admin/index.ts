@@ -26,7 +26,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=='POST')return json({error:'Method not allowed'},405);
  const authorization=req.headers.get('Authorization'),url=Deno.env.get('SUPABASE_URL'),anon=Deno.env.get('SUPABASE_ANON_KEY'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
  if(!authorization||!url||!anon||!service)return json({error:'Server configuration or authentication missing.'},500);
- const token=authorization.replace(/^Bearer\\s+/i,'');
+ const token=authorization.startsWith('Bearer ')?authorization.slice(7):'';
  const authClient=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
  const {data:auth,error:authError}=await authClient.auth.getUser(token);
  if(authError||!auth.user)return json({error:'Sessão inválida.'},401);
