@@ -1,3 +1,17 @@
+## Bounded Portuguese-PD acquisition tooling — 18 December 2026
+
+- Pinned dataset revision: `d8d45f37105a975b84ad8fe49a0d574a552178c8`.
+- Pinned source tree: https://huggingface.co/datasets/PleIAs/Portuguese-PD/tree/d8d45f37105a975b84ad8fe49a0d574a552178c8
+- Dataset card claim: 7,840 titles / 672,197,538 words; works published before 1884; publisher states the collection is public domain and intended for model training. This is a publisher claim, not an independent legal opinion.
+- Repository currently lists multiple Parquet shards totalling about 3.32 GB. The viewer preview reports a dataset generation failure, so full Parquet loading is not confirmed.
+- Acquisition implementation: `medlink_brain/acquire_portuguese_pd_sample.py`.
+- Tests: `tests/test_acquire_portuguese_pd_sample.py`.
+- The script uses the Hugging Face dataset viewer rows endpoint, not the multi-gigabyte Parquet files. Hard caps: 500 rows and 2,000,000 UTF-8 text bytes per run; defaults are 100 rows and 2,000,000 bytes.
+- Outputs go to `data/quarantine/portuguese_pd/`: candidate text, flagged review queue, source metadata, and acquisition report. Nothing is placed under `data/approved/`.
+- The Portuguese-language heuristic is intentionally conservative and imperfect; it can miss Portuguese text and include other languages. Automated flags do not establish that data is free of personal/health information.
+- **Current status: tooling committed; real acquisition not yet confirmed.** The Hugging Face viewer has shown a Parquet generation failure in its public preview. If the rows endpoint returns an error, the script fails closed and produces no fabricated sample. Do not work around this by downloading all shards.
+- Rights status remains pending human/source-level review. No training is permitted from this candidate at this stage.
+
 ## Additional corpus review — 18 December 2026
 
 ### Portuguese Public Domain (Portuguese-PD) — strongest current candidate, still pending validation
