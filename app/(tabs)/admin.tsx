@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
@@ -10,7 +10,7 @@ type Professional = {
   province: string; municipality: string; credential_type: string;
   registration_number: string | null; document_storage_path: string | null; submitted_at: string;
 };
-type Facility = { id: string; name: string; facility_type: string; province: string; municipality: string; address: string | null; phone: string | null };
+type Facility = { id: string; name: string; facility_type: string; province: string; municipality: string; address: string | null; phone: string | null; document_storage_path: string | null; credential_type: string | null; registration_number: string | null };
 type Appointment = { id: string; professional_id: string | null; facility_id: string | null; requested_at: string };
 type Dashboard = { pending_professionals: Professional[]; pending_facilities: Facility[]; pending_appointments: Appointment[] };
 
@@ -53,6 +53,24 @@ export default function AdminScreen() {
     await load();
   }
 
+  async function openDocument(kind: 'professional' | 'facility', id: string) {
+    if (!supabase) return;
+    setWorking(id);
+    const { data: result, error: requestError } = await supabase.functions.invoke('medlink-admin', {
+      body: { action: 'verification_document_url', document_kind: kind, document_id: id },
+    });
+    setWorking(null);
+    if (requestError || !result?.signedUrl) {
+      Alert.alert('Documento indisponível', result?.error ?? 'Não foi possível abrir o documento.');
+      return;
+    }
+    await Linking.openURL(result.signedUrl).catch(() => Alert.alert('Não foi possível abrir', 'O dispositivo não conseguiu abrir o documento.'));
+  }
+
+  async function prepareDocumentStorage() {
+    await act('document-storage', { action: 'initialize_document_storage' }, 'Armazenamento privado de documentos preparado.');
+  }
+
   if (loading) return <View style={s.center}><ActivityIndicator size="large" color={theme.colors.blue}/><Text style={s.muted}>A carregar administração…</Text></View>;
 
   return (
@@ -64,6 +82,7 @@ export default function AdminScreen() {
       </View>
       {error ? <View style={s.error}><Text style={s.errorText}>{error}</Text><Pressable onPress={() => void load()}><Text style={s.retry}>Tentar novamente</Text></Pressable></View> : (
         <ScrollView contentContainerStyle={s.content}>
+          <Pressable disabled={!!working} onPress={() => void prepareDocumentStorage()} style={[s.button,s.approve,{marginBottom:12}]}><Text style={s.buttonText}>Preparar armazenamento privado de documentos</Text></Pressable>
           <View style={s.stats}>
             <View style={s.stat}><Text style={s.statNumber}>{data.pending_professionals.length}</Text><Text style={s.statLabel}>Profissionais</Text></View>
             <View style={s.stat}><Text style={s.statNumber}>{data.pending_facilities.length}</Text><Text style={s.statLabel}>Unidades</Text></View>
@@ -79,6 +98,7 @@ export default function AdminScreen() {
               <Text style={s.meta}>Credencial: {item.credential_type}{item.registration_number ? ' · '+item.registration_number : ''}</Text>
               <Text style={s.document}>{item.document_storage_path ? 'Documento indicado: '+item.document_storage_path : 'Documento digital não anexado · aprovação bloqueada'}</Text>
               <View style={s.actions}>
+                <Pressable disabled={!!working || !item.document_storage_path} onPress={() => void openDocument('professional',item.professional_id)} style={[s.button,{backgroundColor:'#EAF1F8'}]}><Text style={s.buttonText}>Ver documento</Text></Pressable>
                 <Pressable disabled={!!working || !item.document_storage_path} onPress={() => void act(item.professional_id,{action:'review_professional',professional_id:item.professional_id,decision:'approved'},'Profissional aprovado e publicado no directório.')} style={[s.button,s.approve]}><Text style={s.buttonText}>Aprovar</Text></Pressable>
                 <Pressable disabled={!!working} onPress={() => Alert.alert('Rejeitar pedido','Confirmar rejeição desta candidatura?', [{text:'Cancelar',style:'cancel'},{text:'Rejeitar',style:'destructive',onPress:()=>void act(item.professional_id,{action:'review_professional',professional_id:item.professional_id,decision:'rejected'},'Candidatura rejeitada.')}])} style={[s.button,s.reject]}><Text style={s.buttonText}>Rejeitar</Text></Pressable>
               </View>
@@ -91,8 +111,10 @@ export default function AdminScreen() {
               <Text style={s.cardTitle}>{item.name}</Text>
               <Text style={s.meta}>{item.facility_type} · {item.municipality}, {item.province}</Text>
               {!!item.address && <Text style={s.meta}>{item.address}</Text>}
+              <Text style={s.document}>{item.document_storage_path ? `Documento legal anexado · ${item.credential_type ?? 'credencial'}` : 'Documento legal não anexado · activação bloqueada'}</Text>
               <View style={s.actions}>
-                <Pressable disabled={!!working} onPress={() => void act(item.id,{action:'review_facility',facility_id:item.id,decision:'active'},'Unidade activada no directório.')} style={[s.button,s.approve]}><Text style={s.buttonText}>Verificar e activar</Text></Pressable>
+                <Pressable disabled={!!working || !item.document_storage_path} onPress={() => void openDocument('facility',item.id)} style={[s.button,{backgroundColor:'#EAF1F8'}]}><Text style={s.buttonText}>Ver documento</Text></Pressable>
+                <Pressable disabled={!!working || !item.document_storage_path} onPress={() => void act(item.id,{action:'review_facility',facility_id:item.id,decision:'active'},'Unidade activada no directório.')} style={[s.button,s.approve]}><Text style={s.buttonText}>Verificar e activar</Text></Pressable>
                 <Pressable disabled={!!working} onPress={() => void act(item.id,{action:'review_facility',facility_id:item.id,decision:'suspended'},'Unidade suspensa.')} style={[s.button,s.reject]}><Text style={s.buttonText}>Suspender</Text></Pressable>
               </View>
             </View>
