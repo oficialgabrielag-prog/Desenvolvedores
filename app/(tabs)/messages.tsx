@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
 
-type Conversation = { id:string; patient_id:string; professional_user_id:string; updated_at?:string };
+type Conversation = { id:string; patient_id:string; professional_user_id:string; created_at:string };
 type Item = { id:string; name:string; preview:string; date:string; conversationId:string };
 
 export default function MessagesInbox(){
@@ -19,9 +19,9 @@ export default function MessagesInbox(){
   if(!auth.user){setError('Inicie sessão para consultar as suas mensagens.');setLoading(false);return;}
   const userId=auth.user.id;
   const {data:rows,error:queryError}=await supabase.from('health_private_conversations')
-   .select('id,patient_id,professional_user_id,updated_at')
+   .select('id,patient_id,professional_user_id,created_at')
    .or('patient_id.eq.'+userId+',professional_user_id.eq.'+userId)
-   .order('updated_at',{ascending:false}).limit(100);
+   .order('created_at',{ascending:false}).limit(100);
   if(queryError){setError('Não foi possível carregar as conversas. Verifique a ligação e as permissões da sua conta.');setLoading(false);return;}
   const conversations=(rows??[]) as Conversation[];
   const mapped=await Promise.all(conversations.map(async conversation=>{
@@ -30,7 +30,7 @@ export default function MessagesInbox(){
     supabase!.from('profiles').select('full_name').eq('id',otherId).maybeSingle(),
     supabase!.from('health_private_messages').select('content,created_at').eq('conversation_id',conversation.id).order('created_at',{ascending:false}).limit(1).maybeSingle()
    ]);
-   return {id:conversation.id,name:profile?.full_name||'Utilizador MEDLINK',preview:latest?.content||'Conversa iniciada. Envie uma mensagem.',date:latest?.created_at||conversation.updated_at||'',conversationId:conversation.id};
+   return {id:conversation.id,name:profile?.full_name||'Utilizador MEDLINK',preview:latest?.content||'Conversa iniciada. Envie uma mensagem.',date:latest?.created_at||conversation.created_at||'',conversationId:conversation.id};
   }));
   mapped.sort((a,b)=>new Date(b.date||0).getTime()-new Date(a.date||0).getTime());
   setItems(mapped);setError('');setLoading(false);
