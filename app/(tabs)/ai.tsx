@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator,
@@ -264,7 +265,7 @@ export default function MedlinkBrainScreen() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
     >
       <View style={s.header}>
-        <View style={s.logo}><Ionicons name="medical" size={25} color="white" /></View>
+        <View style={s.logo}><Ionicons name="medical" size={30} color="white" /></View>
         <View style={s.headerText}>
           <Text style={s.eyebrow}>ASSISTENTE DIGITAL DE SAÚDE</Text>
           <Text style={s.title}>MEDLINK Brain</Text>
@@ -273,6 +274,9 @@ export default function MedlinkBrainScreen() {
             <Text style={s.status}>{connecting ? 'A ligar ao MEDLINK Brain…' : connected ? (microphoneEnabled ? 'Ligado · voz e texto' : 'Ligado · texto') : 'Aguardando ligação segura'}</Text>
           </View>
         </View>
+        <Pressable onPress={() => router.push('/(auth)/language')} style={s.languageButton} accessibilityRole="button" accessibilityLabel="Escolher idioma da IA">
+          <Ionicons name="language-outline" size={25} color={theme.colors.blue} />
+        </Pressable>
       </View>
 
       <View style={s.notice}>
@@ -334,7 +338,7 @@ export default function MedlinkBrainScreen() {
             accessibilityRole="button"
             accessibilityLabel={microphoneEnabled ? 'Desactivar chamada de voz' : 'Iniciar chamada de voz'}
           >
-            {connecting ? <ActivityIndicator color={theme.colors.blue} size="small" /> : <Ionicons name={microphoneEnabled ? 'call' : 'call-outline'} size={20} color={microphoneEnabled ? 'white' : theme.colors.blue} />}
+            {connecting ? <ActivityIndicator color={theme.colors.blue} size="small" /> : <Ionicons name={microphoneEnabled ? 'call' : 'call-outline'} size={24} color={microphoneEnabled ? 'white' : theme.colors.blue} />}
           </Pressable>
           <Pressable
             onPress={sendMessage}
@@ -343,7 +347,7 @@ export default function MedlinkBrainScreen() {
             accessibilityRole="button"
             accessibilityLabel="Enviar mensagem"
           >
-            {sending ? <ActivityIndicator color="white" size="small" /> : <Ionicons name="arrow-up" size={22} color="white" />}
+            {sending ? <ActivityIndicator color="white" size="small" /> : <Ionicons name="arrow-up" size={26} color="white" />}
           </Pressable>
         </View>
         <Text style={s.hint}>{connected ? 'Conversa ligada. Pode enviar texto ou activar a voz.' : 'Pode escrever e enviar sem iniciar uma chamada.'}</Text>
@@ -356,8 +360,9 @@ export default function MedlinkBrainScreen() {
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#F6F9FC', paddingHorizontal: 15, paddingTop: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 13, paddingVertical: 5 },
-  logo: { width: 50, height: 50, borderRadius: 15, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 56, height: 56, borderRadius: 15, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
   headerText: { flex: 1 },
+  languageButton: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D7E6F3' },
   eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8, color: theme.colors.blue },
   title: { fontSize: 21, fontWeight: '800', color: theme.colors.navy, marginTop: 2 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 5 },
@@ -384,8 +389,8 @@ const s = StyleSheet.create({
   assistantText: { color: '#26384B' },
   controls: { gap: 7, paddingTop: 9 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, backgroundColor: 'white', borderWidth: 1, borderColor: '#DCE5EE', borderRadius: 20, padding: 7, shadowColor: '#163B5C', shadowOpacity: 0.035, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
-  input: { flex: 1, minHeight: 46, maxHeight: 112, color: '#26384B', fontSize: 14, paddingHorizontal: 9, paddingVertical: 11, textAlignVertical: 'center' },
-  callIconButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D7E6F3' },
+  input: { flex: 1, minHeight: 52, maxHeight: 112, color: '#26384B', fontSize: 14, paddingHorizontal: 9, paddingVertical: 11, textAlignVertical: 'center' },
+  callIconButton: { width: 52, height: 52, borderRadius: 16, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D7E6F3' },
   callActive: { backgroundColor: '#159B65', borderColor: '#159B65' },
   sendButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.48 },
