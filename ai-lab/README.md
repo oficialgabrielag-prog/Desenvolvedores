@@ -68,6 +68,10 @@ Os checkpoints guardam configuração, parâmetros de treino, versões de softwa
 
 O treino real não começa automaticamente. Primeiro validar a proveniência, realizar smoke tests sintéticos e medir memória/tempo numa GPU cloud. Não contratar GPU nem iniciar custos sem autorização.
 
+## API de inferência protegida
+
+A API FastAPI exige o segredo de servidor `MEDLINK_API_TOKEN` em todas as rotas `/health` e `/complete`. O valor deve ser configurado apenas no ambiente privado do servidor e corresponder ao segredo `MEDLINK_BRAIN_API_KEY` guardado no Supabase MEDLINK. A API falha de forma fechada quando o token não está configurado. Nunca colocar este token no APK, em variáveis `EXPO_PUBLIC_*` ou no Git.
+
 ## Limitações
 O protótipo é um modelo de investigação de próxima previsão de byte. Não é um chatbot instruído, não tem conhecimento médico validado, não diagnostica, não prescreve e não deve orientar decisões de saúde. Antes de qualquer piloto são necessários avaliação científica, revisão clínica, gestão de risco, segurança, privacidade e validação regulatória aplicável.
 
