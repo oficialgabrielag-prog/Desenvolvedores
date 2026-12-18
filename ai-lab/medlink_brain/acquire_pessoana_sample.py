@@ -10,7 +10,6 @@ import json
 import re
 import urllib.parse
 import urllib.request
-from datetime import UTC, datetime
 from pathlib import Path
 
 DATASET = "vreabernardo/pessoana"
@@ -19,14 +18,14 @@ API_BASE = "https://datasets-server.huggingface.co"
 HUB_API = f"https://huggingface.co/api/datasets/{DATASET}"
 TEXT_FIELDS = ("text", "content", "document", "body")
 REVIEW_PATTERNS = {
-    "email": re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I),
-    "url": re.compile(r"\b(?:https?://|www\.)\S+", re.I),
+    "email": re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.IGNORECASE),
+    "url": re.compile(r"\b(?:https?://|www\.)\S+", re.IGNORECASE),
     "phone_like": re.compile(r"\b(?:\+?\d[\d .()/-]{7,}\d)\b"),
     "health_terms": re.compile(
         r"\b(?:doen[cç]a|diagn[oó]stico|sintoma|hospital|cl[ií]nica|"
         r"medica[cç][aã]o|tratamento|diabetes|c[aâ]ncer|tuberculose|"
         r"febre|epidemia|vírus|virus|gravidez|paciente)\b",
-        re.I,
+        re.IGNORECASE,
     ),
 }
 
@@ -56,7 +55,7 @@ def discover_split() -> tuple[str, str]:
     chosen = next((item for item in entries if item.get("split") == "train"), entries[0])
     config, split = chosen.get("config"), chosen.get("split")
     if not isinstance(config, str) or not isinstance(split, str):
-        raise RuntimeError("Hugging Face split metadata is missing config/split")
+        raise TypeError("Hugging Face split metadata is missing config/split")
     return config, split
 
 
