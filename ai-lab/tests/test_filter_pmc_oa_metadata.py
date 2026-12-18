@@ -119,3 +119,9 @@ def test_invalid_json_is_recorded_and_limits_are_bounded(tmp_path):
 def test_input_missing_fails_closed(tmp_path):
     with pytest.raises(ValueError, match="not found"):
         audit(tmp_path / "missing.jsonl", tmp_path / "out")
+
+
+def test_rejects_malformed_license_type_without_crashing():
+    result = classify_record(valid_record(license_spdx=["CC-BY-4.0"]))
+    assert result["status"] == "rejected_or_incomplete"
+    assert "license_not_allowlisted" in result["reasons"]
