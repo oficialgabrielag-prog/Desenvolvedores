@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Plan={id:string;code:string;name:string;audience:string;description:string;price_aoa:number;duration_days:number;features:string[]};
 type Payment={id:string;plan_name:string;amount_aoa:number;payment_method:string;transaction_reference:string;status:string;admin_note?:string|null;created_at:string};
@@ -11,6 +12,7 @@ type Subscription={id:string;status:string;starts_at:string;ends_at:string;plan?
 const money=(n:number)=>new Intl.NumberFormat('pt-AO').format(n)+' Kz';
 
 export default function PlansScreen(){
+ const insets=useSafeAreaInsets();
  const [plans,setPlans]=useState<Plan[]>([]);
  const [payments,setPayments]=useState<Payment[]>([]);
  const [subscriptions,setSubscriptions]=useState<Subscription[]>([]);
@@ -27,10 +29,15 @@ export default function PlansScreen(){
 
  const load=useCallback(async()=>{
   if(!supabase){setLoading(false);setError('Servidor indisponível.');return;}
-  const {data,error:err}=await supabase.functions.invoke('medlink-admin',{body:{action:'payment_catalog'}});
-  if(err||data?.error){setError(data?.error??'Não foi possível carregar os planos.');setLoading(false);return;}
-  setPlans(data?.plans??[]);setPayments(data?.payments??[]);setSubscriptions(data?.subscriptions??[]);
-  setPaymentNumber(data?.payment_number??'+244 976 848 444');setLoading(false);
+  try {
+   const {data,error:err}=await supabase.functions.invoke('medlink-admin',{body:{action:'payment_catalog'}});
+   if(err||data?.error){setError(data?.error??err?.message??'Não foi possível carregar os planos.');setLoading(false);return;}
+   setPlans(data?.plans??[]);setPayments(data?.payments??[]);setSubscriptions(data?.subscriptions??[]);
+   setPaymentNumber(data?.payment_number??'+244 976 848 444');setError('');setLoading(false);
+  } catch(cause) {
+   console.error('[MEDLINK plans] catalog load failed',cause);
+   setError(cause instanceof Error?cause.message:'Falha inesperada ao carregar planos.');setLoading(false);
+  }
  },[]);
  useEffect(()=>{void load();},[load]);
 
@@ -75,13 +82,14 @@ export default function PlansScreen(){
 
  const activeSubscription=subscriptions.find(s=>s.status==='active'&&new Date(s.ends_at).getTime()>Date.now());
  if(loading)return <View style={s.center}><ActivityIndicator size="large" color={theme.colors.blue}/><Text style={s.muted}>A carregar planos…</Text></View>;
- return <View style={s.page}>
+ return <View style={[s.page,{paddingTop:insets.top+8}]}>
   <View style={s.header}>
    <Pressable onPress={()=>router.back()}><Ionicons name="arrow-back" size={23} color={theme.colors.navy}/></Pressable>
    <View style={{flex:1}}><Text style={s.title}>Planos MEDLINK</Text><Text style={s.sub}>Planos profissionais e institucionais</Text></View>
    <Pressable onPress={()=>void load()}><Ionicons name="refresh" size={21} color={theme.colors.blue}/></Pressable>
   </View>
   <ScrollView contentContainerStyle={s.content}>
+   {!!error&&<View style={s.errorBox}><Text style={s.errorText}>{error}</Text><Pressable onPress={()=>void load()}><Text style={s.retry}>Tentar novamente</Text></Pressable></View>}
    <View style={s.notice}><Ionicons name="shield-checkmark" size={20} color={theme.colors.blue}/><Text style={s.noticeText}>Pagamentos manuais e activação segura. O plano só é activado depois de o administrador confirmar o recebimento.</Text></View>
    {activeSubscription&&<View style={s.active}><Text style={s.activeTitle}>PLANO ACTIVO</Text><Text style={s.activeName}>{activeSubscription.plan?.name??'Subscrição MEDLINK'}</Text><Text style={s.muted}>Válido até {new Date(activeSubscription.ends_at).toLocaleDateString('pt-AO')}</Text><Text style={s.activeTools}>FERRAMENTAS INCLUÍDAS</Text>{(activeSubscription.plan?.features??[]).map((feature,i)=><View key={i} style={s.feature}><Ionicons name="checkmark-circle" size={14} color={theme.colors.success}/><Text style={s.featureText}>{feature}</Text></View>)}</View>}
    <Text style={s.section}>ESCOLHA O SEU PLANO</Text>
