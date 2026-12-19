@@ -406,7 +406,7 @@ export default function MedlinkBrainScreen() {
           <Ionicons name="alert-circle-outline" size={18} color={theme.colors.danger} />
           <View style={{flex:1}}>
             <Text style={s.errorText}>{error}</Text>
-            {(error.includes('A IA não respondeu') || (error.includes('A IA não respondeu') || error.includes('não devolveu uma resposta'))) && <Pressable onPress={()=>{setError('');void sendMessage();}} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Repetir envio</Text></Pressable>}
+            {(error.includes('A IA não respondeu') || error.includes('não devolveu uma resposta')) && <Pressable onPress={()=>{setError('');void sendMessage();}} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Repetir envio</Text></Pressable>}
             {permissionSettings && <Pressable onPress={()=>void Linking.openSettings()} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Abrir permissões da aplicação</Text></Pressable>}
           </View>
         </View>
