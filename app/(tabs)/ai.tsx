@@ -444,7 +444,7 @@ export default function MedlinkBrainScreen() {
       if (responseTimeoutRef.current) clearTimeout(responseTimeoutRef.current);
       if (audioActiveRef.current) void AudioSession.stopAudioSession();
     };
-  }, [avatarPulse]);
+  }, []);
 
 
   return (
