@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { registerGlobals } from '@livekit/react-native';
 import { Stack, router, useNavigationContainerRef, usePathname, useRootNavigationState } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -46,6 +47,16 @@ function getNotificationRoute(data: Record<string, unknown> | undefined): string
   if (data?.type === 'subscription_status') return '/(tabs)/plans';
   if (data?.type === 'payment_pending') return '/(tabs)/admin';
   return null;
+}
+
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => void }) {
+  console.error('[MEDLINK route render error]', { message: error.message, stack: error.stack });
+  return <SafeAreaProvider><View style={{flex:1,backgroundColor:theme.colors.background,justifyContent:'center',padding:24,gap:12}}>
+    <Text style={{fontSize:20,fontWeight:'900',color:theme.colors.navy}}>Não foi possível abrir este ecrã</Text>
+    <Text style={{fontSize:12,color:theme.colors.muted}}>{error.message}</Text>
+    <Pressable onPress={retry} style={{backgroundColor:theme.colors.blue,padding:14,borderRadius:12,alignItems:'center'}}><Text style={{color:'white',fontWeight:'900'}}>Tentar novamente</Text></Pressable>
+    <Pressable onPress={()=>router.replace('/(tabs)/profile' as never)} style={{padding:12,alignItems:'center'}}><Text style={{color:theme.colors.blue,fontWeight:'800'}}>Voltar ao meu perfil</Text></Pressable>
+  </View></SafeAreaProvider>;
 }
 
 export default function RootLayout() {
