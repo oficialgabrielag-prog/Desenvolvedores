@@ -4,6 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { ClickableName } from '@/components/ClickableName';
+import { LinkifiedText } from '@/components/LinkifiedText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Message = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string };
@@ -13,6 +15,7 @@ export default function PrivatePatientChat() {
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
   const [userId, setUserId] = useState('');
   const [recipientName, setRecipientName] = useState('MEDLINK');
+  const [recipientId, setRecipientId] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(true);
@@ -27,6 +30,7 @@ export default function PrivatePatientChat() {
       .select('id,patient_id,professional_user_id').eq('id', conversationId).maybeSingle();
     if (conversationError || !conversation) { setLoading(false); Alert.alert('Conversa indisponível', 'Não tem acesso a esta conversa privada.'); return; }
     const recipientId = conversation.patient_id === auth.user.id ? conversation.professional_user_id : conversation.patient_id;
+    setRecipientId(recipientId);
     const { data: resolved } = await supabase.functions.invoke('medlink-social', { body: { action: 'resolve_profiles', user_ids: [recipientId] } });
     setRecipientName(resolved?.names?.[recipientId] || 'Membro MEDLINK');
     const { data, error } = await supabase.from('health_private_messages').select('id,conversation_id,sender_id,content,created_at')
@@ -69,12 +73,12 @@ export default function PrivatePatientChat() {
       <View style={[s.header,{paddingTop:insets.top+9}]}>
         <Pressable onPress={() => router.back()} style={s.back}><Ionicons name="arrow-back" size={22} color={theme.colors.navy}/></Pressable>
         <View style={s.avatar}><Ionicons name="person" size={19} color={theme.colors.blue}/></View>
-        <View style={{flex:1}}><Text style={s.name}>{recipientName}</Text><Text style={s.status}>Chat privado · MEDLINK</Text></View>
+        <View style={{flex:1}}><ClickableName name={recipientName} userId={recipientId} style={s.name}/><Text style={s.status}>Chat privado · MEDLINK</Text></View>
         <Pressable onPress={() => router.push({pathname:'/call/[conversationId]',params:{conversationId,mode:'voice'}} as any)} style={s.call}><Ionicons name="call-outline" size={21} color={theme.colors.blue}/></Pressable>
         <Pressable onPress={() => router.push({pathname:'/call/[conversationId]',params:{conversationId,mode:'video'}} as any)} style={s.call}><Ionicons name="videocam-outline" size={22} color={theme.colors.blue}/></Pressable>
       </View>
       {loading ? <View style={s.center}><ActivityIndicator color={theme.colors.blue}/></View> : <ScrollView style={s.messages} contentContainerStyle={s.messageList}>
-        {messages.length===0 ? <Text style={s.empty}>Esta é uma conversa privada. Envie a primeira mensagem.</Text> : messages.map(message => <View key={message.id} style={[s.bubble,message.sender_id===userId?s.mine:s.theirs]}><Text style={[s.messageText,message.sender_id===userId?s.mineText:s.theirText]}>{message.content}</Text><Text style={[s.time,message.sender_id===userId?s.mineTime:s.theirTime]}>{new Date(message.created_at).toLocaleTimeString('pt-AO',{hour:'2-digit',minute:'2-digit'})}</Text></View>)}
+        {messages.length===0 ? <Text style={s.empty}>Esta é uma conversa privada. Envie a primeira mensagem.</Text> : messages.map(message => <View key={message.id} style={[s.bubble,message.sender_id===userId?s.mine:s.theirs]}><LinkifiedText style={[s.messageText,message.sender_id===userId?s.mineText:s.theirText]} linkStyle={message.sender_id===userId?{color:'#DCEBFA'}:undefined}>{message.content}</LinkifiedText><Text style={[s.time,message.sender_id===userId?s.mineTime:s.theirTime]}>{new Date(message.created_at).toLocaleTimeString('pt-AO',{hour:'2-digit',minute:'2-digit'})}</Text></View>)}
       </ScrollView>}
       <View style={s.composer}>
         <TextInput value={draft} onChangeText={setDraft} placeholder="Escreva uma mensagem…" placeholderTextColor="#91A0B1" style={s.input} multiline maxLength={4000}/>
