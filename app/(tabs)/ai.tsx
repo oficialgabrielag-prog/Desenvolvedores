@@ -214,8 +214,8 @@ export default function MedlinkBrainScreen() {
           participant.attributes['lk.publish_on_behalf'] === voiceAgent.identity
         ));
       });
-      room.on(RoomEvent.ParticipantConnected, () => syncAvatarVideoTrack(activeRoom));
-      room.on(RoomEvent.ParticipantDisconnected, () => syncAvatarVideoTrack(activeRoom));
+      room.on(RoomEvent.ParticipantConnected, () => syncAgentConnection(activeRoom));
+      room.on(RoomEvent.ParticipantDisconnected, () => syncAgentConnection(activeRoom));
 
       room.on(RoomEvent.Disconnected, () => {
         voiceAllowedRef.current = false;
@@ -234,7 +234,7 @@ export default function MedlinkBrainScreen() {
       await room.connect(data.server_url, data.participant_token);
       console.info('[MEDLINK Brain] sala ligada', { remoteParticipants: room.remoteParticipants.size });
       setAgentAudioSubscription(room, withVoice);
-      syncAvatarVideoTrack(room);
+      syncAgentConnection(room);
       if (withVoice) {
         await waitForAgent(room);
         await room.localParticipant.setMicrophoneEnabled(true);
