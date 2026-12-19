@@ -8,6 +8,7 @@ import {
   Alert,
   Image,
   Linking,
+  Modal,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -64,6 +65,7 @@ export default function MedlinkBrainScreen() {
   const [sending, setSending] = useState(false);
   const [awaitingResponse, setAwaitingResponse] = useState(false);
   const responseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [donationPromptVisible, setDonationPromptVisible] = useState(true);
   const [cameraConsent, setCameraConsent] = useState(false);
   const [permissionSettings, setPermissionSettings] = useState(false);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
@@ -627,6 +629,24 @@ export default function MedlinkBrainScreen() {
       <Text style={[s.footer, { paddingBottom: Math.max(insets.bottom, 7) }]}>
         Informação geral de saúde. Em emergência, procure assistência presencial.
       </Text>
+      <Modal visible={donationPromptVisible} transparent animationType="fade" onRequestClose={() => setDonationPromptVisible(false)}>
+        <View style={s.donationBackdrop}>
+          <View style={s.donationCard}>
+            <View style={s.donationIcon}><Ionicons name="heart" size={25} color={theme.colors.blue} /></View>
+            <Text style={s.donationEyebrow}>APOIE O MEDLINK ANGOLA</Text>
+            <Text style={s.donationTitle}>Ajude-nos a manter este serviço disponível</Text>
+            <Text style={s.donationText}>Antes de começar a conversa, a MEDLINK pede uma contribuição voluntária de:</Text>
+            <View style={s.donationAmount}><Text style={s.donationAmountText}>3.000 Kz</Text></View>
+            <Text style={s.donationMethod}>Express Money ou Unitel Money</Text>
+            <Text selectable style={s.donationPhone}>+244 976 848 444</Text>
+            <Text style={s.donationNote}>A doação é opcional. Não precisa de pagar para utilizar a IA. Se estiver perante uma emergência, continue imediatamente e procure assistência presencial.</Text>
+            <Pressable onPress={() => setDonationPromptVisible(false)} style={s.donationContinue} accessibilityRole="button" accessibilityLabel="Continuar sem doar">
+              <Text style={s.donationContinueText}>Continuar sem doar</Text>
+            </Pressable>
+            <Text style={s.donationThanks}>Obrigado por apoiar a saúde em Angola.</Text>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -683,4 +703,18 @@ const s = StyleSheet.create({
   disabled: { opacity: 0.48 },
   hint: { textAlign: 'center', fontSize: 10, lineHeight: 15, color: '#78899B' },
   footer: { textAlign: 'center', fontSize: 9, lineHeight: 14, color: '#8291A2', paddingTop: 5, paddingHorizontal: 10 },
+  donationBackdrop: { flex: 1, backgroundColor: 'rgba(13,35,57,0.58)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  donationCard: { width: '100%', maxWidth: 420, backgroundColor: 'white', borderRadius: 23, padding: 22, alignItems: 'center', borderWidth: 1, borderColor: '#DCE8F3' },
+  donationIcon: { width: 52, height: 52, borderRadius: 17, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  donationEyebrow: { color: theme.colors.blue, fontSize: 9, fontWeight: '900', letterSpacing: 1.1, textAlign: 'center' },
+  donationTitle: { color: theme.colors.navy, fontSize: 19, fontWeight: '900', textAlign: 'center', lineHeight: 25, marginTop: 7 },
+  donationText: { color: '#52677D', fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 10 },
+  donationAmount: { backgroundColor: '#EAF3FB', borderRadius: 14, paddingHorizontal: 24, paddingVertical: 10, marginTop: 13 },
+  donationAmountText: { color: theme.colors.blue, fontSize: 24, fontWeight: '900' },
+  donationMethod: { color: theme.colors.navy, fontSize: 12, fontWeight: '800', marginTop: 13 },
+  donationPhone: { color: theme.colors.blue, fontSize: 18, fontWeight: '900', letterSpacing: 0.3, marginTop: 5 },
+  donationNote: { color: '#687B91', fontSize: 10, lineHeight: 16, textAlign: 'center', marginTop: 13 },
+  donationContinue: { width: '100%', backgroundColor: theme.colors.blue, borderRadius: 13, paddingVertical: 14, alignItems: 'center', marginTop: 17 },
+  donationContinueText: { color: 'white', fontSize: 13, fontWeight: '900' },
+  donationThanks: { color: '#8291A2', fontSize: 10, textAlign: 'center', marginTop: 11 },
 });
