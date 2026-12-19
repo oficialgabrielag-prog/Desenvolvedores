@@ -27,8 +27,6 @@
     },
     "plugins": [
       "expo-router",
-      "./plugins/with-medlink-android-permissions",
-      "expo-router",
       [
         "expo-notifications",
         {
@@ -45,7 +43,8 @@
           "cameraPermission": "O MEDLINK só utiliza a câmara quando autorizar e tocar em Capturar.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "./plugins/with-medlink-android-permissions"
     ],
     "experiments": {
       "typedRoutes": true
