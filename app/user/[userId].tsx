@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { LinkifiedText } from '@/components/LinkifiedText';
 
 type PublicProfile = { id: string; name: string; avatar_url?: string | null; role?: string | null; bio?: string | null; province?: string | null; municipality?: string | null };
 type Relation = { id: string; user_id: string; name: string; created_at: string };
@@ -87,7 +88,7 @@ export default function PublicProfileScreen() {
         <Text style={s.name}>{profile.name}</Text>
         {!!profile.role && <Text style={s.role}>{profile.role}</Text>}
         {!!(profile.municipality || profile.province) && <Text style={s.location}>{[profile.municipality,profile.province].filter(Boolean).join(' · ')}</Text>}
-        {!!profile.bio && <Text style={s.bio}>{profile.bio}</Text>}
+        {!!profile.bio && <LinkifiedText style={s.bio}>{profile.bio}</LinkifiedText>}
         {friendState==='accepted' ? <Pressable disabled={working} onPress={()=>void act('start_friend_chat')} style={s.primary}><Ionicons name="chatbubble-outline" size={17} color="white"/><Text style={s.primaryText}>Enviar mensagem</Text></Pressable>
         : friendState==='incoming' ? <Pressable disabled={working} onPress={()=>void act('respond_friend_request')} style={s.primary}><Ionicons name="checkmark-circle-outline" size={17} color="white"/><Text style={s.primaryText}>Aceitar pedido de amizade</Text></Pressable>
         : friendState==='outgoing' ? <View style={s.pending}><Ionicons name="time-outline" size={17} color={theme.colors.blue}/><Text style={s.pendingText}>Pedido de amizade enviado</Text></View>
