@@ -4,11 +4,13 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Post = { id: string; author_id: string; content: string; created_at: string };
 type Comment = { id: string; post_id: string; author_id: string; parent_comment_id: string | null; content: string; created_at: string };
 
-export default function HealthFeed() {
+export default function HealthFeed(
+  const insets = useSafeAreaInsets();) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
@@ -137,7 +139,7 @@ export default function HealthFeed() {
   }
 
   return (
-    <View style={s.page}>
+    <View style={[s.page,{paddingTop:insets.top+8}]}>
       <View style={s.header}>
         <View style={{ flex: 1 }}>
           <Text style={s.eyebrow}>COMUNIDADE MEDLINK</Text>
