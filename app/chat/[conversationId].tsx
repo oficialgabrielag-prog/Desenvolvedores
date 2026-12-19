@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
@@ -16,6 +16,7 @@ export default function PrivatePatientChat() {
   const [userId, setUserId] = useState('');
   const [recipientName, setRecipientName] = useState('MEDLINK');
   const [recipientId, setRecipientId] = useState('');
+  const [recipientAvatar, setRecipientAvatar] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(true);
@@ -33,6 +34,7 @@ export default function PrivatePatientChat() {
     setRecipientId(recipientId);
     const { data: resolved } = await supabase.functions.invoke('medlink-social', { body: { action: 'resolve_profiles', user_ids: [recipientId] } });
     setRecipientName(resolved?.names?.[recipientId] || 'Membro MEDLINK');
+    setRecipientAvatar(resolved?.avatars?.[recipientId] || '');
     const { data, error } = await supabase.from('health_private_messages').select('id,conversation_id,sender_id,content,created_at')
       .eq('conversation_id', conversationId).order('created_at', { ascending: true }).limit(200);
     if (error) Alert.alert('Chat indisponível', 'Não foi possível carregar as mensagens.');
@@ -72,7 +74,7 @@ export default function PrivatePatientChat() {
     <KeyboardAvoidingView style={s.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[s.header,{paddingTop:insets.top+9}]}>
         <Pressable onPress={() => router.back()} style={s.back}><Ionicons name="arrow-back" size={22} color={theme.colors.navy}/></Pressable>
-        <View style={s.avatar}><Ionicons name="person" size={19} color={theme.colors.blue}/></View>
+        {recipientAvatar ? <Image source={{uri:recipientAvatar}} style={s.avatar}/> : <View style={s.avatar}><Ionicons name="person" size={19} color={theme.colors.blue}/></View>}
         <View style={{flex:1}}><ClickableName name={recipientName} userId={recipientId} style={s.name}/><Text style={s.status}>Chat privado · MEDLINK</Text></View>
         <Pressable onPress={() => router.push({pathname:'/call/[conversationId]',params:{conversationId,mode:'voice'}} as any)} style={s.call}><Ionicons name="call-outline" size={21} color={theme.colors.blue}/></Pressable>
         <Pressable onPress={() => router.push({pathname:'/call/[conversationId]',params:{conversationId,mode:'video'}} as any)} style={s.call}><Ionicons name="videocam-outline" size={22} color={theme.colors.blue}/></Pressable>
