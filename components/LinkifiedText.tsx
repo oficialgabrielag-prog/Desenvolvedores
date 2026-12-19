@@ -21,17 +21,8 @@ export function LinkifiedText({ children, style, linkStyle, numberOfLines }: Pro
       const trimmed = raw.replace(TRAILING, '');
       if (index > cursor) result.push({ text: children.slice(cursor, index) });
       if (trimmed) {
-        const url = /^https?:\/\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
-        try {
-          const parsed = new URL(url);
-          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-            result.push({ text: trimmed, url });
-          } else {
-            result.push({ text: trimmed });
-          }
-        } catch {
-          result.push({ text: trimmed });
-        }
+        const url = /^https?:\\/\\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
+        result.push({ text: trimmed, url });
       }
       if (trimmed.length < raw.length) result.push({ text: raw.slice(trimmed.length) });
       cursor = index + raw.length;
