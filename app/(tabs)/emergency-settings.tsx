@@ -73,6 +73,8 @@ export default function EmergencySettings() {
       if (!registration.ok) {
         if (registration.reason === 'permission') {
           Alert.alert('Sem permissão', registration.message);
+        } else if (registration.reason === 'database_error' || registration.reason === 'unsupported') {
+          Alert.alert('Falha do serviço push', registration.message);
         } else {
           Alert.alert(
             'Sem token push',
