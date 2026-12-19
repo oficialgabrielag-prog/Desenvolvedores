@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
@@ -7,7 +7,7 @@ import { theme } from '@/constants/theme';
 import { ClickableName } from '@/components/ClickableName';
 
 type Conversation = { id:string; patient_id:string; professional_user_id:string; created_at:string };
-type Item = { id:string; userId:string; name:string; preview:string; date:string; conversationId:string };
+type Item = { id:string; userId:string; name:string; avatar_url:string|null; preview:string; date:string; conversationId:string };
 
 export default function MessagesInbox(){
  const [items,setItems]=useState<Item[]>([]);
@@ -30,7 +30,7 @@ export default function MessagesInbox(){
   const mapped=await Promise.all(conversations.map(async conversation=>{
    const otherId=conversation.patient_id===userId?conversation.professional_user_id:conversation.patient_id;
    const {data:latest}=await supabase!.from('health_private_messages').select('content,created_at').eq('conversation_id',conversation.id).order('created_at',{ascending:false}).limit(1).maybeSingle();
-   return {id:conversation.id,userId:otherId,name:resolved?.names?.[otherId]||'Membro MEDLINK',preview:latest?.content||'Conversa iniciada. Envie uma mensagem.',date:latest?.created_at||conversation.created_at||'',conversationId:conversation.id};
+   return {id:conversation.id,userId:otherId,name:resolved?.names?.[otherId]||'Membro MEDLINK',avatar_url:resolved?.avatars?.[otherId]||null,preview:latest?.content||'Conversa iniciada. Envie uma mensagem.',date:latest?.created_at||conversation.created_at||'',conversationId:conversation.id};
   }));
   mapped.sort((a,b)=>new Date(b.date||0).getTime()-new Date(a.date||0).getTime());
   setItems(mapped);setError('');setLoading(false);
@@ -50,7 +50,7 @@ export default function MessagesInbox(){
   <ScrollView refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.colors.blue}/>} contentContainerStyle={s.list}>
    {items.length===0?<View style={s.empty}><Ionicons name="chatbubbles-outline" size={42} color="#9AAABD"/><Text style={s.emptyTitle}>Ainda não tem mensagens</Text><Text style={s.muted}>As conversas privadas com profissionais e pacientes aparecerão aqui.</Text><Pressable onPress={()=>router.push('/(tabs)/professionals' as any)} style={s.explore}><Text style={s.exploreText}>Encontrar profissionais</Text></Pressable></View>:
    items.map(item=><Pressable key={item.id} onPress={()=>router.push({pathname:'/chat/[conversationId]',params:{conversationId:item.conversationId}} as any)} style={s.row}>
-    <View style={s.avatar}><Ionicons name="person" size={21} color={theme.colors.blue}/></View><View style={s.body}><ClickableName name={item.name} userId={item.userId} style={s.name}/><Text style={s.preview} numberOfLines={2}>{item.preview}</Text></View><View style={s.trailing}><Text style={s.date}>{item.date?new Date(item.date).toLocaleDateString('pt-AO') : ''}</Text><Ionicons name="chevron-forward" size={17} color="#9AAABD"/></View>
+    {item.avatar_url?<Image source={{uri:item.avatar_url}} style={s.avatar}/>:<View style={s.avatar}><Ionicons name="person" size={21} color={theme.colors.blue}/></View>}<View style={s.body}><ClickableName name={item.name} userId={item.userId} style={s.name}/><Text style={s.preview} numberOfLines={2}>{item.preview}</Text></View><View style={s.trailing}><Text style={s.date}>{item.date?new Date(item.date).toLocaleDateString('pt-AO') : ''}</Text><Ionicons name="chevron-forward" size={17} color="#9AAABD"/></View>
    </Pressable>)}
   </ScrollView>}
  </View>;
