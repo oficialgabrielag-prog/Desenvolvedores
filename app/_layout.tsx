@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Pressable, Text, View } from 'react-native';
 import { registerGlobals } from '@livekit/react-native';
 import { Stack, router, useNavigationContainerRef, usePathname, useRootNavigationState } from 'expo-router';
@@ -8,6 +9,7 @@ import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
 import { registerPushDevice } from '@/lib/push';
+import PermissionOnboarding from '@/components/PermissionOnboarding';
 
 registerGlobals();
 
@@ -60,6 +62,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => voi
 }
 
 export default function RootLayout() {
+  const [permissionOnboardingUser, setPermissionOnboardingUser] = useState<string | null>(null);
   const navigationState = useRootNavigationState();
   const pathname = usePathname();
   const navigationRef = useNavigationContainerRef();
@@ -104,7 +107,15 @@ export default function RootLayout() {
 
     let mounted = true;
     const syncSession = (userId?: string) => {
-      if (mounted && userId) void registerPushDevice(userId);
+      if (!mounted) return;
+      if (!userId) {
+        setPermissionOnboardingUser(null);
+        return;
+      }
+      void registerPushDevice(userId);
+      void AsyncStorage.getItem(`medlink-permission-onboarding:${userId}`).then(seen => {
+        if (mounted && seen !== 'done') setPermissionOnboardingUser(userId);
+      }).catch(error => console.warn('[MEDLINK permissions] onboarding state unavailable', error));
     };
 
     supabase.auth.getSession().then(({ data }) => {
@@ -112,9 +123,7 @@ export default function RootLayout() {
     });
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        Promise.resolve().then(() => syncSession(session.user.id));
-      }
+      Promise.resolve().then(() => syncSession(session?.user.id));
     });
 
     return () => {
@@ -160,6 +169,15 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }} />
+      {permissionOnboardingUser && (
+        <PermissionOnboarding
+          onClose={() => {
+            const userId = permissionOnboardingUser;
+            setPermissionOnboardingUser(null);
+            void AsyncStorage.setItem(`medlink-permission-onboarding:${userId}`, 'done');
+          }}
+        />
+      )}
     </SafeAreaProvider>
   );
 }
