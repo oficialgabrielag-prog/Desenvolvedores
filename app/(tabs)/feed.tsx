@@ -9,7 +9,7 @@ import { loadKonectaSharedPosts } from '@/lib/konecta';
 import { ClickableName } from '@/components/ClickableName';
 import { LinkifiedText } from '@/components/LinkifiedText';
 
-type Post = { id: string; author_id: string; content: string; created_at: string; origin?: 'medlink' | 'konecta'; author_name?: string; author_username?: string | null; avatar_url?: string | null; media?: Array<{url:string;mime_type:string|null;position:number}> };
+type Post = { id: string; author_id: string; content: string; created_at: string; comments_count?: number; origin?: 'medlink' | 'konecta'; author_name?: string; author_username?: string | null; avatar_url?: string | null; media?: Array<{url:string;mime_type:string|null;position:number}> };
 type Comment = { id: string; post_id: string; author_id: string; parent_comment_id: string | null; content: string; created_at: string };
 
 export default function HealthFeed() {
@@ -44,6 +44,12 @@ export default function HealthFeed() {
       setPosts([]);
     } else {
       const rows = (postResult.data ?? []) as Post[];
+      const postIds = rows.map(row => row.id);
+      const { data: commentRows } = postIds.length
+        ? await supabase.from('health_feed_comments').select('post_id').in('post_id', postIds)
+        : { data: [] };
+      const commentCounts: Record<string, number> = {};
+      (commentRows ?? []).forEach((comment: { post_id: string }) => { commentCounts[comment.post_id] = (commentCounts[comment.post_id] ?? 0) + 1; });
       const ids = [...new Set(rows.map(row => row.author_id))];
       let resolvedNames: Record<string,string> = {};
       let resolvedAvatars: Record<string,string> = {};
@@ -54,7 +60,7 @@ export default function HealthFeed() {
         setNames(current => ({ ...current, ...resolvedNames }));
         setAvatars(current => ({ ...current, ...resolvedAvatars }));
       }
-      const nativePosts = rows.map(row => ({ ...row, origin: 'medlink' as const, avatar_url: resolvedAvatars[row.author_id] ?? null }));
+      const nativePosts = rows.map(row => ({ ...row, comments_count: commentCounts[row.id] ?? 0, origin: 'medlink' as const, avatar_url: resolvedAvatars[row.author_id] ?? null }));
       const externalPosts: Post[] = (konectaRows ?? []).map(row => ({
         id: 'konecta:' + row.id,
         author_id: row.author_id,
@@ -227,7 +233,7 @@ export default function HealthFeed() {
               <LinkifiedText style={s.postText}>{post.content}</LinkifiedText>
               {!!post.media?.length && <View style={s.mediaGrid}>{post.media.map((media,index)=><Image key={media.url + index} source={{uri:media.url}} style={s.postImage} resizeMode="cover" />)}</View>}
               <View style={s.actions}>
-                {post.origin === 'konecta' ? <Pressable onPress={() => openPostMenu(post)} style={s.action}><Ionicons name="open-outline" size={17} color={theme.colors.blue}/><Text style={s.actionText}>Ver na KONECTA</Text></Pressable> : <Pressable onPress={() => void openComments(post.id)} style={s.action}><Ionicons name="chatbubble-ellipses-outline" size={17} color={theme.colors.blue}/><Text style={s.actionText}>Comentar</Text></Pressable>}
+                {post.origin === 'konecta' ? <Pressable onPress={() => openPostMenu(post)} style={s.action}><Ionicons name="open-outline" size={17} color={theme.colors.blue}/><Text style={s.actionText}>Ver na KONECTA · {Number(post.comments_count ?? 0)} comentários</Text></Pressable> : <Pressable onPress={() => void openComments(post.id)} style={s.action}><Ionicons name="chatbubble-ellipses-outline" size={17} color={theme.colors.blue}/><Text style={s.actionText}>Comentar · {comments[post.id]?.length ?? Number(post.comments_count ?? 0)}</Text></Pressable>}
                 {post.origin !== 'konecta' && isProfessional && post.author_id !== userId && <Pressable onPress={() => void helpPatient(post)} style={[s.action,s.help]}><Ionicons name="medkit-outline" size={17} color="white"/><Text style={[s.actionText,{color:'white'}]}>Ajudar paciente</Text></Pressable>}
               </View>
               {expanded === post.id && <View style={s.comments}>
