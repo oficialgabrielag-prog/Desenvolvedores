@@ -65,7 +65,9 @@
           "web": true
         }
       },
-      "eas": {}
+      "eas": {
+        "projectId": "b58bca14-26ff-49b8-bda3-de079a0e1909"
+      }
     },
     "icon": "./assets/medlink-icon.png",
     "splash": {
