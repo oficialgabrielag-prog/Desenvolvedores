@@ -39,3 +39,15 @@ Os eventos e correspondências ficam em tabelas privadas, sem leitura directa po
 
 ## APK
 O perfil EAS `preview` produz APK Android para instalação interna. Android applicationId: `ao.medlink.app`.
+
+## Evolução MEDLINK 1.0.4
+
+- MEDLINK Brain mantém o agente LiveKit de voz e texto, sem renderização nem subscrição de vídeo/avatar.
+- Perfis públicos permitem carregar fotografias da galeria para o bucket público `medlink-avatars`; o utilizador só pode inserir, actualizar ou remover os seus próprios objectos.
+- Nomes de autores, comentadores, membros, profissionais, participantes de conversas e autores de notificações abrem os respectivos perfis públicos.
+- Links HTTP, HTTPS, `www` e domínios reconhecíveis são apresentados como links seguros no feed, comentários e mensagens.
+- Tema partilhado actualizado para azul vibrante, branco e turquesa.
+- O Feed reúne publicações MEDLINK com publicações KONECTA explicitamente partilhadas, públicas e aprovadas. A leitura KONECTA é feita por RPC público limitado a campos públicos e apenas a imagens; não expõe credenciais de serviço.
+- A partilha KONECTA é opcional por publicação e vem desactivada por omissão. O MEDLINK não recebe publicações privadas nem pendentes de moderação.
+
+Versão Android: `1.0.4` · `versionCode 5` · EAS profile: `preview`.
