@@ -3,6 +3,21 @@ name: MEDLINK Android APK (GitHub Gradle)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - medlink-native-app
+    paths:
+      - '.github/workflows/medlink-android-apk.yml'
+      - 'app/**'
+      - 'assets/**'
+      - 'components/**'
+      - 'constants/**'
+      - 'lib/**'
+      - 'plugins/**'
+      - 'app.json'
+      - 'package.json'
+      - 'eas.json'
+      - 'tsconfig.json'
 
 concurrency:
   group: medlink-github-android-apk
