@@ -2,24 +2,6 @@ name: MEDLINK EAS Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - medlink-native-app
-    paths:
-      - '.github/workflows/medlink-eas-preview.yml'
-      - 'app/**'
-      - 'assets/**'
-      - 'components/**'
-      - 'constants/**'
-      - 'hooks/**'
-      - 'lib/**'
-      - 'plugins/**'
-      - 'supabase/functions/**'
-      - 'app.json'
-      - 'eas.json'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tsconfig.json'
 
 permissions:
   contents: write
