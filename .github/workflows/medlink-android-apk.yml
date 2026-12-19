@@ -1,6 +1,4 @@
-name: MEDLINK Android APK (GitHub Gradle)
-# Build runner uses the preinstalled Android SDK; no EAS Build service.
-# Rebuild after repairing the MEDLINK app icon asset.
+name: MEDLINK Android APK (Expo EAS)
 
 on:
   workflow_dispatch:
@@ -17,28 +15,26 @@ on:
       - 'plugins/**'
       - 'app.json'
       - 'package.json'
+      - 'package-lock.json'
       - 'eas.json'
       - 'tsconfig.json'
 
 concurrency:
-  group: medlink-github-android-apk
-  cancel-in-progress: true
+  group: medlink-expo-eas-android
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
   build-android-apk:
-    name: Build MEDLINK Android APK with Gradle
+    name: Build MEDLINK APK with Expo EAS
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EXPO_PUBLIC_SUPABASE_URL: https://eurzkmedgpulncxemqil.supabase.co
-      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_LR1k5VJYQT4Lo2Mzay8jpA_gbG9_5Qn
-      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_LR1k5VJYQT4Lo2Mzay8jpA_gb9_5Qn
     steps:
       - name: Checkout MEDLINK branch
         uses: actions/checkout@v4
@@ -49,27 +45,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Install Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Configure preinstalled Android SDK
-        shell: bash
-        run: |
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "::error::Android SDK command-line tools were not found on the GitHub runner."
-            exit 1
-          fi
-          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
-          set +o pipefail
-          yes | "$SDKMANAGER" --licenses >/dev/null
-          set -o pipefail
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          cache: npm
 
       - name: Install JavaScript dependencies
         run: |
@@ -79,102 +55,26 @@ jobs:
             npm install --include=dev --no-audit --no-fund
           fi
 
-      - name: Validate required public app configuration
-        run: |
-          test -n "$EXPO_PUBLIC_SUPABASE_URL"
-          test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY" || {
-            echo "::error::Missing public Supabase publishable key"
-            exit 1
-          }
-
-      - name: Regenerate valid Android icon from SVG source
-        run: npx --yes sharp-cli -i assets/medlink-icon.svg -o assets/medlink-icon.png resize 512 512
-
-      - name: Generate native Android project with Expo Prebuild
-        run: npx expo prebuild --platform android --clean --no-install
-
-      - name: Generate or load Android release signing key
-        id: signing
+      - name: Validate Expo EAS credentials
         shell: bash
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/medlink-release.jks"
-            STORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
-            KEY_PASSWORD="$ANDROID_KEY_PASSWORD"
-            KEY_ALIAS="$ANDROID_KEY_ALIAS"
-            echo "Using configured MEDLINK release key."
-          else
-            STORE_PASSWORD="$(openssl rand -hex 24)"
-            KEY_PASSWORD="$STORE_PASSWORD"
-            KEY_ALIAS="medlink-release"
-            keytool -genkeypair -v -keystore "$RUNNER_TEMP/medlink-release.jks" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=MEDLINK, OU=Android, O=MEDLINK, L=Ondjiva, ST=Cunene, C=AO"
-            mkdir -p "$RUNNER_TEMP/medlink-signing-kit"
-            cp "$RUNNER_TEMP/medlink-release.jks" "$RUNNER_TEMP/medlink-signing-kit/medlink-release.jks"
-            cat > "$RUNNER_TEMP/medlink-signing-kit/credentials.txt" <<EOF
-          ANDROID_KEYSTORE_PASSWORD=$STORE_PASSWORD
-          ANDROID_KEY_ALIAS=$KEY_ALIAS
-          ANDROID_KEY_PASSWORD=$KEY_PASSWORD
-          EOF
-            (cd "$RUNNER_TEMP" && zip -qr medlink-signing-kit.zip medlink-signing-kit)
-            echo "A new release key was generated; preserve the signing-kit artifact for future updates."
-            echo "new_key=true" >> "$GITHUB_OUTPUT"
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::The GitHub repository secret EXPO_TOKEN is missing. Add an Expo access token under Settings > Secrets and variables > Actions, then rerun this workflow."
+            exit 1
           fi
-          echo "variant=release" >> "$GITHUB_OUTPUT"
-          echo "MYAPP_UPLOAD_STORE_FILE=$RUNNER_TEMP/medlink-release.jks" >> "$GITHUB_ENV"
-          echo "MYAPP_UPLOAD_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "MYAPP_UPLOAD_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "MYAPP_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-          cat >> android/app/build.gradle <<'GRADLE'
+          npx --yes eas-cli@latest whoami
 
-          // MEDLINK release signing configuration injected by GitHub Actions.
-          android {
-              signingConfigs {
-                  release {
-                      storeFile file(System.getenv("MYAPP_UPLOAD_STORE_FILE"))
-                      storePassword System.getenv("MYAPP_UPLOAD_STORE_PASSWORD")
-                      keyAlias System.getenv("MYAPP_UPLOAD_KEY_ALIAS")
-                      keyPassword System.getenv("MYAPP_UPLOAD_KEY_PASSWORD")
-                  }
-              }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release
-                  }
-              }
-          }
-          GRADLE
+      - name: Regenerate Android icon from the SVG source
+        run: npx --yes sharp-cli -i assets/medlink-icon.svg -o assets/medlink-icon.png resize 512 512
 
-      - name: Build signed release APK
-        if: steps.signing.outputs.variant == 'release'
-        working-directory: android
-        run: ./gradlew --no-daemon --stacktrace assembleRelease
+      - name: Validate Expo configuration
+        run: npx expo config --type public
 
-      - name: Build debug test APK
-        if: steps.signing.outputs.variant == 'debug'
-        working-directory: android
-        run: ./gradlew --no-daemon --stacktrace assembleDebug
+      - name: Build Android APK on Expo EAS
+        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive
 
-      - name: Upload release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: medlink-android-release-apk
-          path: android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Preserve new signing key for future updates
-        if: steps.signing.outputs.new_key == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: medlink-android-signing-kit
-          path: ${{ runner.temp }}/medlink-signing-kit.zip
-          if-no-files-found: error
-          retention-days: 90
-      - name: Upload debug test APK
-        if: steps.signing.outputs.variant == 'debug'
-        uses: actions/upload-artifact@v4
-        with:
-          name: medlink-android-debug-test-apk
-          path: android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 14
+      - name: Report EAS build link
+        if: always()
+        run: |
+          echo "Expo EAS project: https://expo.dev/accounts/konectaonline/projects/medlink-angola"
+          echo "Build profile: preview (Android APK)"
