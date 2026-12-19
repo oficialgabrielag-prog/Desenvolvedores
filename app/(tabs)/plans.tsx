@@ -124,7 +124,7 @@ export default function PlansScreen(){
   </ScrollView>
  </View>
 }
-const s=StyleSheet.create({
+const s=StyleSheet.create({errorBox:{backgroundColor:'#FFF3F2',borderWidth:1,borderColor:'#F4D8D5',borderRadius:12,padding:12,gap:8},errorText:{fontSize:12,color:theme.colors.danger},retry:{fontSize:11,fontWeight:'900',color:theme.colors.blue},
  page:{flex:1,backgroundColor:theme.colors.background,paddingTop:20},header:{flexDirection:'row',alignItems:'center',gap:13,paddingHorizontal:19,paddingBottom:15,borderBottomWidth:1,borderColor:theme.colors.border},
  title:{fontSize:21,fontWeight:'900',color:theme.colors.navy},sub:{fontSize:10,color:theme.colors.muted,marginTop:3},content:{padding:17,paddingBottom:40},
  notice:{flexDirection:'row',gap:10,backgroundColor:'#EAF3FC',padding:13,borderRadius:13,alignItems:'center'},noticeText:{flex:1,fontSize:11,lineHeight:16,color:theme.colors.text},
