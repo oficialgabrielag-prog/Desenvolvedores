@@ -49,7 +49,7 @@
     "owner": "medlinkao",
     "extra": {
       "router": {"asyncRoutes": {"web": true}},
-      "eas": {"projectId": "f4b8c3d0-8a4d-4d3c-9e2a-1f6b7a4d2c91"}
+      "eas": {"projectId": "b58bca14-26ff-49b8-bda3-de079a0e1909"}
     },
     "icon": "./assets/medlink-icon.png",
     "splash": {"image": "./assets/medlink-icon.png", "resizeMode": "contain", "backgroundColor": "#FFFFFF"}
