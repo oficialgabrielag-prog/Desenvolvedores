@@ -171,6 +171,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }} />
       {permissionOnboardingUser && (
         <PermissionOnboarding
+          userId={permissionOnboardingUser}
           onClose={() => {
             const userId = permissionOnboardingUser;
             setPermissionOnboardingUser(null);
