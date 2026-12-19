@@ -124,6 +124,15 @@ export default function PlansScreen(){
   </ScrollView>
  </View>
 }
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => void }) {
+  console.error('[MEDLINK plans render error]', error);
+  return <View style={{flex:1,backgroundColor:theme.colors.background,justifyContent:'center',padding:24,gap:12}}>
+    <Text style={{fontSize:20,fontWeight:'900',color:theme.colors.navy}}>Não foi possível abrir Planos e pagamentos</Text>
+    <Text style={{fontSize:12,color:theme.colors.muted}}>{error.message}</Text>
+    <Pressable onPress={retry} style={{backgroundColor:theme.colors.blue,padding:14,borderRadius:12,alignItems:'center'}}><Text style={{color:'white',fontWeight:'900'}}>Tentar novamente</Text></Pressable>
+  </View>;
+}
+
 const s=StyleSheet.create({errorBox:{backgroundColor:'#FFF3F2',borderWidth:1,borderColor:'#F4D8D5',borderRadius:12,padding:12,gap:8},errorText:{fontSize:12,color:theme.colors.danger},retry:{fontSize:11,fontWeight:'900',color:theme.colors.blue},
  page:{flex:1,backgroundColor:theme.colors.background,paddingTop:20},header:{flexDirection:'row',alignItems:'center',gap:13,paddingHorizontal:19,paddingBottom:15,borderBottomWidth:1,borderColor:theme.colors.border},
  title:{fontSize:21,fontWeight:'900',color:theme.colors.navy},sub:{fontSize:10,color:theme.colors.muted,marginTop:3},content:{padding:17,paddingBottom:40},
