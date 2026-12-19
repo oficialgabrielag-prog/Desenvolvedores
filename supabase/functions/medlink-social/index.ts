@@ -61,14 +61,18 @@ Deno.serve(async(req:Request)=>{
   const {data:relations}=await db.from("medlink_friend_requests").select("id,requester_id,addressee_id,status").or("requester_id.eq."+userId+",addressee_id.eq."+userId).in("status",["pending","accepted"]);
   const byOther=new Map((relations??[]).map((r:any)=>[r.requester_id===userId?r.addressee_id:r.requester_id,r]));
   const names=await displayNames(ids);
-  return json({people:(rows??[]).map((p:any)=>{const r:any=byOther.get(p.id);return {id:p.id,name:names[p.id]??"Membro MEDLINK",friendship_status:r?.status??"none",request_id:r?.id??null,request_direction:r?(r.requester_id===userId?"outgoing":"incoming"):null};})});
+  const {data:publicRows}=ids.length?await db.from("medlink_public_profiles").select("user_id,avatar_url").in("user_id",ids):{data:[]};
+  const avatarMap=new Map((publicRows??[]).map((p:any)=>[p.user_id,p.avatar_url]));
+  return json({people:(rows??[]).map((p:any)=>{const r:any=byOther.get(p.id);return {id:p.id,name:names[p.id]??"Membro MEDLINK",avatar_url:avatarMap.get(p.id)??null,friendship_status:r?.status??"none",request_id:r?.id??null,request_direction:r?(r.requester_id===userId?"outgoing":"incoming"):null};})});
  }
  if(action==="resolve_social"){
   const {data:requests,error}=await db.from("medlink_friend_requests").select("id,requester_id,addressee_id,status,created_at").or("requester_id.eq."+userId+",addressee_id.eq."+userId).order("created_at",{ascending:false}).limit(200);
   if(error)return json({error:"Não foi possível carregar amizades."},500);
   const ids=[...new Set((requests??[]).map((r:any)=>r.requester_id===userId?r.addressee_id:r.requester_id))];
   const names=await displayNames(ids);
-  const shape=(r:any)=>({id:r.id,user_id:r.requester_id===userId?r.addressee_id:r.requester_id,name:names[r.requester_id===userId?r.addressee_id:r.requester_id]??"Membro MEDLINK",created_at:r.created_at});
+  const {data:publicRows}=ids.length?await db.from("medlink_public_profiles").select("user_id,avatar_url").in("user_id",ids):{data:[]};
+  const avatarMap=new Map((publicRows??[]).map((p:any)=>[p.user_id,p.avatar_url]));
+  const shape=(r:any)=>({id:r.id,user_id:r.requester_id===userId?r.addressee_id:r.requester_id,name:names[r.requester_id===userId?r.addressee_id:r.requester_id]??"Membro MEDLINK",avatar_url:avatarMap.get(r.requester_id===userId?r.addressee_id:r.requester_id)??null,created_at:r.created_at});
   const incoming=(requests??[]).filter((r:any)=>r.status==="pending"&&r.addressee_id===userId).map(shape);
   const outgoing=(requests??[]).filter((r:any)=>r.status==="pending"&&r.requester_id===userId).map(shape);
   const friends=(requests??[]).filter((r:any)=>r.status==="accepted").map(shape);
