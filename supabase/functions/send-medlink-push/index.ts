@@ -1,112 +1,94 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { sendFcmMessage } from '../_shared/fcm.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 Deno.serve(async (request: Request) => {
-  if (request.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
-  }
-  if (request.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-      status: 405,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
+  if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
 
-  const authorization = request.headers.get('Authorization');
+  const authorization = request.headers.get('Authorization') ?? '';
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
-  if (!authorization || !supabaseUrl || !anonKey) {
-    return new Response(JSON.stringify({ error: 'Authentication is required.' }), {
-      status: 401,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!authorization || !supabaseUrl || !anonKey || !serviceKey) {
+    return json({ error: 'Authentication or server configuration is missing.' }, 401);
   }
 
-  const client = createClient(supabaseUrl, anonKey, {
-    global: { headers: { Authorization: authorization } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: authData, error: authError } = await client.auth.getUser();
-  if (authError || !authData.user) {
-    return new Response(JSON.stringify({ error: 'Invalid session.' }), {
-      status: 401,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
+  const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: authData, error: authError } = await authClient.auth.getUser(
+    authorization.startsWith('Bearer ') ? authorization.slice(7) : authorization,
+  );
+  if (authError || !authData.user) return json({ error: 'Invalid session.' }, 401);
 
   let payload: { action?: string };
-  try {
-    payload = await request.json();
-  } catch {
-    return new Response(JSON.stringify({ error: 'Invalid JSON body.' }), {
-      status: 400,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
-  if (payload.action !== 'test') {
-    return new Response(JSON.stringify({ error: 'Unsupported notification action.' }), {
-      status: 400,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
+  try { payload = await request.json(); } catch { return json({ error: 'Invalid JSON body.' }, 400); }
+  if (payload.action !== 'test') return json({ error: 'Unsupported notification action.' }, 400);
 
-  const { data: tokens, error: tokenError } = await client
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: devices, error: deviceError } = await admin
     .from('device_push_tokens')
-    .select('expo_push_token')
+    .select('id,expo_push_token,fcm_token')
     .eq('user_id', authData.user.id);
-  if (tokenError) {
-    return new Response(JSON.stringify({ error: 'Could not read device registrations.' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
-  if (!tokens?.length) {
-    return new Response(JSON.stringify({ error: 'No registered device token. Enable notifications on this device first.' }), {
-      status: 409,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  }
+  if (deviceError) return json({ error: 'Could not read device registrations.' }, 500);
+  if (!devices?.length) return json({ error: 'No registered device token. Enable notifications first.' }, 409);
 
-  const messages = tokens.map((row: { expo_push_token: string }) => ({
-    to: row.expo_push_token,
-    sound: 'default',
-    title: 'MEDLINK',
-    body: 'As notificações deste dispositivo estão configuradas.',
-    channelId: 'default',
-    data: { url: '/(tabs)/emergency-settings', type: 'test' },
-    priority: 'high',
-  }));
+  const title = 'MEDLINK';
+  const body = 'As notificações deste dispositivo estão configuradas.';
+  const data = { url: '/(tabs)/emergency-settings', type: 'test' };
+  let fcmAccepted = 0;
+  let expoAccepted = 0;
+  const failures: Array<{ provider: string; error: string }> = [];
+  const invalidIds: string[] = [];
 
-  const results = [];
-  for (let offset = 0; offset < messages.length; offset += 100) {
-    const response = await fetch('https://exp.host/--/api/v2/push/send', {
-      method: 'POST',
-      headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify(messages.slice(offset, offset + 100)),
-    });
-    const result = await response.json();
-    if (!response.ok) {
-      return new Response(JSON.stringify({ error: 'Expo Push Service rejected the request.', details: result }), {
-        status: 502,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+  for (const device of devices) {
+    if (device.fcm_token) {
+      try {
+        const result = await sendFcmMessage(device.fcm_token, { title, body, data });
+        if (result.ok) fcmAccepted++;
+        else {
+          failures.push({ provider: 'fcm', error: result.error ?? 'FCM rejected the token.' });
+          if (result.invalidToken) invalidIds.push(device.id);
+        }
+      } catch (error) {
+        failures.push({ provider: 'fcm', error: error instanceof Error ? error.message : String(error) });
+      }
     }
-    results.push(...(result.data ?? []));
+    if (device.expo_push_token) {
+      try {
+        const response = await fetch('https://exp.host/--/api/v2/push/send', {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: device.expo_push_token, sound: 'default', title, body,
+            channelId: 'default', data, priority: 'high',
+          }),
+        });
+        const result = await response.json().catch(() => ({}));
+        const ticket = Array.isArray(result?.data) ? result.data[0] : result?.data;
+        if (response.ok && ticket?.status === 'ok') expoAccepted++;
+        else failures.push({ provider: 'expo', error: ticket?.message ?? result?.errors?.[0]?.message ?? 'Expo Push rejected the request.' });
+      } catch (error) {
+        failures.push({ provider: 'expo', error: error instanceof Error ? error.message : String(error) });
+      }
+    }
   }
 
-  const failures = results.filter((ticket: { status?: string }) => ticket.status !== 'ok');
-  return new Response(JSON.stringify({
-    submitted: results.length,
-    accepted: results.length - failures.length,
+  if (invalidIds.length) await admin.from('device_push_tokens').delete().in('id', invalidIds);
+  const accepted = fcmAccepted + expoAccepted;
+  return json({
+    submitted: devices.length,
+    accepted,
+    fcmAccepted,
+    expoAccepted,
     failures,
-    note: 'Accepted by Expo Push Service; final device delivery must be verified with push receipts and a real device.',
-  }), {
-    status: failures.length ? 207 : 200,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
+    removedInvalidTokens: invalidIds.length,
+    note: 'Acceptance by the provider is not proof of final device delivery.',
+  }, accepted > 0 ? 200 : 502);
 });
