@@ -9,7 +9,7 @@ Aplicativo Android nativo com Expo Router, React Native e TypeScript. Backend e 
 - MEDLINK Brain com agente LiveKit, voz e texto, contexto de perfil público e consulta à biblioteca documental.
 - Recomendações de profissionais verificados na mesma província e município do utilizador, quando a localização pública está preenchida.
 - Detector de possíveis pedidos SOS no servidor, com alertas privados para profissionais activos e verificados da mesma localidade.
-- Pedido de apoio voluntário de 3.000 Kz antes da conversa com a IA, por Express Money ou Unitel Money para +244 976 848 444. A doação não é obrigatória e nunca bloqueia SOS ou orientação urgente.
+- Pedido de apoio voluntário de 3.000 Kz antes da conversa com a IA, por Express ou Unitel Money para +244 976 848 444. A doação não é obrigatória e nunca bloqueia SOS ou orientação urgente.
 
 ## Configuração
 1. Instale Node.js 22.13+ e npm.
