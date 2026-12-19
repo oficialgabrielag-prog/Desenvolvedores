@@ -70,7 +70,6 @@ async def start_medlink_avatar(
         agent_image_url=MEDLINK_AVATAR_IMAGE_URL,
         agent_prompt=MEDLINK_AVATAR_PROMPT,
         agent_idle_prompt=MEDLINK_AVATAR_IDLE_PROMPT,
-        api_key=api_key,
         idle_timeout=-1,
     )
 
