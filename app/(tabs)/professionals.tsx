@@ -4,6 +4,7 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, Te
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { ClickableName } from '@/components/ClickableName';
 
 type ProfessionalType =
   | 'doctor'
@@ -17,6 +18,7 @@ type ProfessionalType =
 
 type Professional = {
   id: string;
+  applicant_user_id: string;
   full_name: string;
   professional_type: ProfessionalType;
   specialty: string;
@@ -77,7 +79,7 @@ export default function Professionals() {
 
     let request = supabase
       .from('health_professionals')
-      .select('id,full_name,professional_type,specialty,province,municipality,public_phone,public_whatsapp,consultation_mode,about')
+      .select('id,applicant_user_id,full_name,professional_type,specialty,province,municipality,public_phone,public_whatsapp,consultation_mode,about')
       .eq('status', 'active')
       .not('verified_at', 'is', null)
       .order('full_name', { ascending: true })
@@ -237,7 +239,7 @@ export default function Professionals() {
                   <Ionicons name="person" size={21} color={theme.colors.blue} />
                 </View>
                 <View style={s.nameBlock}>
-                  <Text style={s.name}>{professional.full_name}</Text>
+                  <ClickableName name={professional.full_name} userId={professional.applicant_user_id} style={s.name}/>
                   <Text style={s.type}>{typeLabels[professional.professional_type]}</Text>
                 </View>
                 <View style={s.verified}>
