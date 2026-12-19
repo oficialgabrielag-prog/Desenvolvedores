@@ -49,6 +49,8 @@ export default function MedlinkBrainScreen() {
   const avatarPulse = useRef(new Animated.Value(1)).current;
   const avatarDrift = useRef(new Animated.Value(0)).current;
   const avatarJump = useRef(new Animated.Value(0)).current;
+  const avatarTurn = useRef(new Animated.Value(0)).current;
+  const lastAssistantMessageId = useRef('welcome');
   const [connecting, setConnecting] = useState(false);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
   const [draft, setDraft] = useState('');
@@ -412,6 +414,18 @@ export default function MedlinkBrainScreen() {
   }, [avatarJump]);
 
   useEffect(() => {
+    const latestAssistant = [...messages].reverse().find(message => message.role === 'assistant');
+    if (!latestAssistant || latestAssistant.id === lastAssistantMessageId.current) return;
+    lastAssistantMessageId.current = latestAssistant.id;
+    avatarTurn.stopAnimation();
+    avatarTurn.setValue(0);
+    Animated.sequence([
+      Animated.timing(avatarTurn, { toValue: 1, duration: 1050, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(avatarTurn, { toValue: 0, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    ]).start();
+  }, [messages, avatarTurn]);
+
+  useEffect(() => {
     avatarPulse.stopAnimation();
     if (!agentSpeaking) {
       Animated.timing(avatarPulse, { toValue: 1, duration: 220, useNativeDriver: true }).start();
@@ -488,6 +502,7 @@ export default function MedlinkBrainScreen() {
             { translateX: avatarDrift.interpolate({ inputRange: [-1, 1], outputRange: [-13, 13] }) },
             { translateY: Animated.add(avatarDrift.interpolate({ inputRange: [-1, 1], outputRange: [5, -9] }), avatarJump.interpolate({ inputRange: [0, 1], outputRange: [0, -42] })) },
             { rotate: avatarDrift.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-1.8deg', '0deg', '1.8deg'] }) },
+            { rotateY: avatarTurn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) },
             { scale: avatarPulse },
           ],
         }]}>
