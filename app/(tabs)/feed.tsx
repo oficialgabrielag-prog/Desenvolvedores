@@ -266,6 +266,8 @@ const s=StyleSheet.create({
   help:{backgroundColor:theme.colors.blue,borderRadius:10,paddingHorizontal:10,paddingVertical:8},
   comments:{borderTopWidth:1,borderTopColor:'#EDF1F5',marginTop:10,paddingTop:10},
   comment:{backgroundColor:'#F5F8FC',borderRadius:11,padding:10,marginBottom:7},
+  commentAvatar:{width:28,height:28,borderRadius:10,backgroundColor:theme.colors.blueLight},
+  commentAvatarFallback:{width:28,height:28,borderRadius:10,backgroundColor:theme.colors.blueLight,alignItems:'center',justifyContent:'center'},
   commentAuthor:{fontSize:10,fontWeight:'900',color:theme.colors.navy},
   commentText:{fontSize:12,color:theme.colors.text,marginTop:4,lineHeight:17},
   reply:{fontSize:10,color:theme.colors.blue,fontWeight:'900',marginTop:6},
