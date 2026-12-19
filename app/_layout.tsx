@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { registerGlobals } from '@livekit/react-native';
-import { Stack, router, usePathname, useRootNavigationState } from 'expo-router';
+import { Stack, router, useNavigationContainerRef, usePathname, useRootNavigationState } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
@@ -51,10 +51,18 @@ function getNotificationRoute(data: Record<string, unknown> | undefined): string
 export default function RootLayout() {
   const navigationState = useRootNavigationState();
   const pathname = usePathname();
+  const navigationRef = useNavigationContainerRef();
 
   useEffect(() => {
     console.info('[MEDLINK navigation] route changed', { pathname });
   }, [pathname]);
+
+  useEffect(() => {
+    const unsubscribe = navigationRef.addListener('state', event => {
+      console.info('[MEDLINK navigation] onStateChange', { pathname, state: event.data.state });
+    });
+    return unsubscribe;
+  }, [navigationRef, pathname]);
 
   useEffect(() => {
     const errorUtils = (globalThis as any).ErrorUtils;
