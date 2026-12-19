@@ -25,14 +25,18 @@ export async function ensurePermission(permission: MedlinkPermission): Promise<M
     }
 
     if (Platform.OS !== 'android') return 'concedida';
-    const androidPermission = PermissionsAndroid.PERMISSIONS.RECORD_AUDIO;
-    if (await PermissionsAndroid.check(androidPermission)) return 'concedida';
-    const result = await PermissionsAndroid.request(androidPermission, {
-      title: 'Permitir acesso ao microfone',
-      message: 'O MEDLINK precisa do microfone apenas quando iniciar uma conversa de voz ou chamada.',
-      buttonPositive: 'Permitir',
-      buttonNegative: 'Agora não',
-    });
+
+    // Request exactly once. "Bloqueada" is only reported for NEVER_ASK_AGAIN.
+    const result = await PermissionsAndroid.request(
+      PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+      {
+        title: 'Permitir acesso ao microfone',
+        message: 'O MEDLINK precisa do microfone apenas quando iniciar uma conversa de voz ou chamada.',
+        buttonPositive: 'Permitir',
+        buttonNegative: 'Agora não',
+      },
+    );
+
     if (result === PermissionsAndroid.RESULTS.GRANTED) return 'concedida';
     if (result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) return 'bloqueada';
     return 'negada';
