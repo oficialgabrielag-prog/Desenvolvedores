@@ -12,46 +12,47 @@ const REQUIRED_PERMISSIONS = [
 module.exports = function withMedlinkAndroidPermissions(config) {
   return withAndroidManifest(config, (config) => {
     const manifest = config.modResults.manifest;
-    const current = Array.isArray(manifest['uses-permission'])
-      ? manifest['uses-permission']
-      : [];
     const required = new Set(REQUIRED_PERMISSIONS);
 
-    // A dependency may leave a tools:node="remove" entry for a permission.
-    // Do not treat that removal directive as a valid declaration.
-    const normalized = current.filter((item) => {
-      const name = item.$?.['android:name'];
-      return !(required.has(name) && item.$?.['tools:node'] === 'remove');
-    });
+    for (const tag of ['uses-permission', 'uses-permission-sdk-23']) {
+      const current = Array.isArray(manifest[tag]) ? manifest[tag] : [];
+      const normalized = current.filter((item) => {
+        const name = item.$?.['android:name'];
+        const directive = item.$?.['tools:node'];
+        return !(required.has(name) && (directive === 'remove' || directive === 'removeAll'));
+      });
 
-    for (const permission of REQUIRED_PERMISSIONS) {
-      const matches = normalized.filter(
-        (item) => item.$?.['android:name'] === permission,
-      );
+      for (const permission of REQUIRED_PERMISSIONS) {
+        const matches = normalized.filter(
+          (item) => item.$?.['android:name'] === permission,
+        );
 
-      if (matches.length > 0) {
-        for (const declaration of matches) {
-          if (!declaration.$) continue;
-          delete declaration.$['tools:node'];
-          delete declaration.$['tools:selector'];
-        }
-        // Keep one normal declaration for each required permission.
-        let kept = false;
-        for (let index = 0; index < normalized.length; index += 1) {
-          if (normalized[index].$?.['android:name'] !== permission) continue;
-          if (!kept) {
-            kept = true;
-          } else {
-            normalized.splice(index, 1);
-            index -= 1;
+        if (matches.length > 0) {
+          for (const declaration of matches) {
+            if (!declaration.$) continue;
+            delete declaration.$['tools:node'];
+            delete declaration.$['tools:selector'];
           }
+
+          // Keep exactly one ordinary declaration for each required permission.
+          let kept = false;
+          for (let index = 0; index < normalized.length; index += 1) {
+            if (normalized[index].$?.['android:name'] !== permission) continue;
+            if (!kept) {
+              kept = true;
+            } else {
+              normalized.splice(index, 1);
+              index -= 1;
+            }
+          }
+        } else if (tag === 'uses-permission') {
+          normalized.push({ $: { 'android:name': permission } });
         }
-      } else {
-        normalized.push({ $: { 'android:name': permission } });
       }
+
+      manifest[tag] = normalized;
     }
 
-    manifest['uses-permission'] = normalized;
     return config;
   });
 };
