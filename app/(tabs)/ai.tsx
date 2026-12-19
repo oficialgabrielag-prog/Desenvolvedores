@@ -20,6 +20,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { AudioSession } from '@livekit/react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
@@ -31,6 +32,7 @@ type ChatMessage = {
 };
 
 export default function MedlinkBrainScreen() {
+  const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -333,7 +335,7 @@ export default function MedlinkBrainScreen() {
         setError('O MEDLINK Brain não devolveu uma resposta em 30 segundos. Verifique a ligação e toque em Repetir.');
         console.error('[MEDLINK Brain] timeout sem resposta', { topic: 'lk.chat' });
         responseTimeoutRef.current = null;
-      }, 30000);
+      }, 25000);
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : 'Não foi possível enviar a mensagem ao MEDLINK Brain.';
       console.error('[MEDLINK Brain] falha no envio', cause);
@@ -404,7 +406,7 @@ export default function MedlinkBrainScreen() {
           <Ionicons name="alert-circle-outline" size={18} color={theme.colors.danger} />
           <View style={{flex:1}}>
             <Text style={s.errorText}>{error}</Text>
-            {error.includes('não devolveu uma resposta') && <Pressable onPress={()=>{setError('');void sendMessage();}} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Repetir envio</Text></Pressable>}
+            {(error.includes('A IA não respondeu') || error.includes('não devolveu uma resposta')) && <Pressable onPress={()=>{setError('');void sendMessage();}} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Repetir envio</Text></Pressable>}
             {permissionSettings && <Pressable onPress={()=>void Linking.openSettings()} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Abrir permissões da aplicação</Text></Pressable>}
           </View>
         </View>
@@ -506,11 +508,11 @@ const s = StyleSheet.create({
   userRow: { alignSelf: 'flex-end' },
   assistantRow: { alignSelf: 'flex-start' },
   smallLogo: { width: 27, height: 27, borderRadius: 9, backgroundColor: '#EAF2F9', alignItems: 'center', justifyContent: 'center' },
-  bubble: { borderRadius: 17, paddingHorizontal: 14, paddingVertical: 12, maxWidth: '100%' },
+  bubble: { borderRadius: 17, paddingHorizontal: 14, paddingVertical: 12, maxWidth: '80%', flexShrink: 1 },
   userBubble: { backgroundColor: theme.colors.blue, borderBottomRightRadius: 5 },
   assistantBubble: { backgroundColor: 'white', borderWidth: 1, borderColor: '#E3EAF1', borderBottomLeftRadius: 5 },
   systemBubble: { backgroundColor: '#EDF3F8', borderWidth: 1, borderColor: '#E0E8F0' },
-  messageText: { fontSize: 14, lineHeight: 21 },
+  messageText: { fontSize: 14, lineHeight: 21, flexShrink: 1 },
   userText: { color: 'white' },
   assistantText: { color: '#26384B' },
   controls: { gap: 7, paddingTop: 9 },
