@@ -20,6 +20,22 @@ jobs:
         with:
           node-version: 22
 
+      - name: Inspect baseline APK permissions (no rebuild)
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          CI: "1"
+        run: |
+          npx eas-cli@latest build:download --build-id 97fcd2e7-8c53-4da2-998c-501f59ce179b --non-interactive
+          APK="$(find . -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "Baseline APK download failed."
+            exit 1
+          fi
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          AAPT2="$(find "$SDK_ROOT/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
+          echo "===== AAPT2 DUMP PERMISSIONS — BASELINE APK ====="
+          "$AAPT2" dump permissions "$APK"
+
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
