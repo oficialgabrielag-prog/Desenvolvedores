@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
@@ -28,6 +28,7 @@ type Professional = {
   public_whatsapp: string | null;
   consultation_mode: 'in_person' | 'online' | 'both';
   about: string | null;
+  avatar_url?: string | null;
 };
 
 const categories: { label: string; value: 'all' | ProfessionalType }[] = [
@@ -108,7 +109,13 @@ export default function Professionals() {
       setProfessionals([]);
       setError('Não foi possível carregar o directório. Verifique a ligação e tente novamente.');
     } else {
-      setProfessionals((data ?? []) as Professional[]);
+      const rows = (data ?? []) as Professional[];
+      const ids = rows.map(row => row.applicant_user_id).filter(Boolean);
+      const { data: publicProfiles } = ids.length
+        ? await supabase.from('medlink_public_profiles').select('user_id,avatar_url').in('user_id', ids)
+        : { data: [] };
+      const avatarMap = new Map((publicProfiles ?? []).map((profile: {user_id:string;avatar_url:string|null}) => [profile.user_id, profile.avatar_url]));
+      setProfessionals(rows.map(row => ({ ...row, avatar_url: avatarMap.get(row.applicant_user_id) ?? null })));
     }
     setLoading(false);
   }, [query, selectedType]);
@@ -235,9 +242,9 @@ export default function Professionals() {
           {professionals.map(professional => (
             <View key={professional.id} style={s.card}>
               <View style={s.cardTop}>
-                <View style={s.avatar}>
+                {professional.avatar_url ? <Image source={{uri:professional.avatar_url}} style={s.avatar}/> : <View style={s.avatar}>
                   <Ionicons name="person" size={21} color={theme.colors.blue} />
-                </View>
+                </View>}
                 <View style={s.nameBlock}>
                   <ClickableName name={professional.full_name} userId={professional.applicant_user_id} style={s.name}/>
                   <Text style={s.type}>{typeLabels[professional.professional_type]}</Text>
