@@ -16,7 +16,6 @@ export default function HealthFeed() {
   const insets = useSafeAreaInsets();
   const [posts, setPosts] = useState<Post[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
-  const [avatars, setAvatars] = useState<Record<string, string>>({});
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
   const [expanded, setExpanded] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -50,7 +49,6 @@ export default function HealthFeed() {
         resolvedNames = resolved?.names ?? {};
         resolvedAvatars = resolved?.avatars ?? {};
         setNames(current => ({ ...current, ...resolvedNames }));
-        setAvatars(current => ({ ...current, ...resolvedAvatars }));
       }
       const nativePosts = rows.map(row => ({ ...row, origin: 'medlink' as const, avatar_url: resolvedAvatars[row.author_id] ?? null }));
       const externalPosts: Post[] = (konectaRows ?? []).map(row => ({
