@@ -332,7 +332,7 @@ export default function MedlinkBrainScreen() {
       responseTimeoutRef.current = setTimeout(() => {
         setAwaitingResponse(false);
         setDraft(text);
-        setError('O MEDLINK Brain não devolveu uma resposta em 30 segundos. Verifique a ligação e toque em Repetir.');
+        setError('A IA não respondeu. Tentar novamente');
         console.error('[MEDLINK Brain] timeout sem resposta', { topic: 'lk.chat' });
         responseTimeoutRef.current = null;
       }, 25000);
@@ -406,7 +406,7 @@ export default function MedlinkBrainScreen() {
           <Ionicons name="alert-circle-outline" size={18} color={theme.colors.danger} />
           <View style={{flex:1}}>
             <Text style={s.errorText}>{error}</Text>
-            {(error.includes('A IA não respondeu') || error.includes('não devolveu uma resposta')) && <Pressable onPress={()=>{setError('');void sendMessage();}} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Repetir envio</Text></Pressable>}
+            {(error.includes('A IA não respondeu') || (error.includes('A IA não respondeu') || error.includes('não devolveu uma resposta'))) && <Pressable onPress={()=>{setError('');void sendMessage();}} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Repetir envio</Text></Pressable>}
             {permissionSettings && <Pressable onPress={()=>void Linking.openSettings()} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Abrir permissões da aplicação</Text></Pressable>}
           </View>
         </View>
@@ -504,7 +504,7 @@ const s = StyleSheet.create({
   errorText: { flex: 1, fontSize: 11, lineHeight: 16, color: theme.colors.danger },
   messages: { flex: 1 },
   messagesContent: { paddingVertical: 13, gap: 14, flexGrow: 1, justifyContent: 'flex-end' },
-  messageRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, maxWidth: '96%' },
+  messageRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, maxWidth: '100%', minWidth: 0 },
   userRow: { alignSelf: 'flex-end' },
   assistantRow: { alignSelf: 'flex-start' },
   smallLogo: { width: 27, height: 27, borderRadius: 9, backgroundColor: '#EAF2F9', alignItems: 'center', justifyContent: 'center' },
