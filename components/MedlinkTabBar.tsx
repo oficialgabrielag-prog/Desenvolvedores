@@ -7,7 +7,7 @@ const ACTIVE = theme.colors.blue;
 const INACTIVE = theme.colors.muted;
 const VISIBLE_ROUTES = new Set(['index', 'feed', 'messages', 'ai', 'profile']);
 
-export function MedlinkTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+export function MedlinkTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const routes = state.routes.filter(route => VISIBLE_ROUTES.has(route.name));
 
@@ -23,13 +23,13 @@ export function MedlinkTabBar({ state, descriptors, navigation }: BottomTabBarPr
         const color: ColorValue = focused ? ACTIVE : INACTIVE;
 
         const onPress = () => {
-          const event = navigation.emit({
+          const event = emitter.emit({
             type: 'tabPress',
             target: route.key,
             canPreventDefault: true,
           });
           if (!focused && !event.defaultPrevented) {
-            navigation.navigate(route.name as never);
+            navigateToTab(route.key);
           }
         };
 
