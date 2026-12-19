@@ -157,7 +157,7 @@ export default function HealthFeed() {
           <Ionicons name={shareToKonecta ? 'checkbox' : 'square-outline'} size={20} color={theme.colors.blue}/>
           <View style={{ flex: 1 }}>
             <Text style={s.shareTitle}>Recomendar também na KONECTA</Text>
-            <Text style={s.shareHint}>Confirma que é informação geral, sem sintomas, diagnósticos, exames ou dados pessoais. Só será mostrada com esta autorização.</Text>
+            <Text style={s.shareHint}>O texto e o teu nome público poderão aparecer na KONECTA. Confirma que é informação geral, sem sintomas, diagnósticos, exames ou dados pessoais.</Text>
           </View>
         </Pressable>
         <View style={s.composerFooter}>
