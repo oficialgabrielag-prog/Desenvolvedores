@@ -34,7 +34,7 @@
       ["expo-image-picker", {
         "photosPermission": "O MEDLINK só acede às suas fotografias quando escolher anexar uma imagem.",
         "cameraPermission": "O MEDLINK só utiliza a câmara quando autorizar e tocar em Capturar.",
-        "microphonePermission": false
+        "microphonePermission": "O MEDLINK utiliza o microfone apenas durante chamadas e conversas de voz autorizadas pelo utilizador."
       }],
       "./plugins/with-medlink-android-permissions"
     ],
