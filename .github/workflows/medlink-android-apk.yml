@@ -2,6 +2,19 @@ name: MEDLINK Android APK (GitHub Gradle)
 # Build runner uses the preinstalled Android SDK; no EAS Build service.
 
 on:
+  push:
+    branches:
+      - medlink-cross-platform-recommendations-2026-12-19
+    paths:
+      - '.github/workflows/medlink-android-apk.yml'
+      - 'app/**'
+      - 'components/**'
+      - 'constants/**'
+      - 'supabase/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'app.json'
+      - 'tsconfig.json'
   workflow_dispatch:
 
 concurrency:
@@ -24,10 +37,8 @@ jobs:
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
-      - name: Checkout MEDLINK branch
+      - name: Checkout selected MEDLINK branch
         uses: actions/checkout@v4
-        with:
-          ref: medlink-native-app
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -125,14 +136,8 @@ jobs:
           GRADLE
 
       - name: Build signed release APK
-        if: steps.signing.outputs.variant == 'release'
         working-directory: android
         run: ./gradlew --no-daemon --stacktrace assembleRelease
-
-      - name: Build debug test APK
-        if: steps.signing.outputs.variant == 'debug'
-        working-directory: android
-        run: ./gradlew --no-daemon --stacktrace assembleDebug
 
       - name: Upload release APK
         uses: actions/upload-artifact@v4
@@ -150,11 +155,3 @@ jobs:
           path: ${{ runner.temp }}/medlink-signing-kit.zip
           if-no-files-found: error
           retention-days: 90
-      - name: Upload debug test APK
-        if: steps.signing.outputs.variant == 'debug'
-        uses: actions/upload-artifact@v4
-        with:
-          name: medlink-android-debug-test-apk
-          path: android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 14
