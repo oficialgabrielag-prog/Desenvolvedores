@@ -1,1 +1,16 @@
-export const theme = { colors: { navy: '#123B67', blue: '#1769AA', blueLight: '#EAF3FB', background: '#F4F8FC', surface: '#FFFFFF', text: '#172B43', muted: '#718096', border: '#E3EBF3', success: '#16866A', danger: '#C64B54' } };
+export const theme = {
+  colors: {
+    navy: '#12365B',
+    blue: '#1877F2',
+    blueLight: '#EAF3FF',
+    background: '#F5F9FF',
+    surface: '#FFFFFF',
+    text: '#18324F',
+    muted: '#667B92',
+    border: '#E2ECF7',
+    success: '#0F9F83',
+    danger: '#D9485F',
+    accent: '#14B8A6',
+    accentLight: '#E7FAF7',
+  },
+};
