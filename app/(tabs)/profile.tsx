@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -11,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
@@ -26,6 +28,7 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   // Public profile fields are persisted through the authenticated MEDLINK social function.
   const [publicRole,setPublicRole]=useState('');
@@ -78,6 +81,52 @@ export default function Profile() {
   useEffect(() => {
     void loadProfile();
   }, [loadProfile]);
+
+
+  async function chooseAvatar() {
+    if (!supabase || uploadingAvatar) return;
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Acesso à galeria', 'Autorize o acesso às fotografias para escolher uma imagem de perfil.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.82,
+    });
+    if (result.canceled || !result.assets?.[0]) return;
+    const asset = result.assets[0];
+    const mimeType = asset.mimeType || 'image/jpeg';
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+      Alert.alert('Formato não suportado', 'Escolha uma fotografia JPG, PNG ou WEBP.');
+      return;
+    }
+    setUploadingAvatar(true);
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw new Error('A sessão expirou. Entre novamente.');
+      const response = await fetch(asset.uri);
+      const blob = await response.blob();
+      if (blob.size > 5 * 1024 * 1024) throw new Error('A fotografia deve ter no máximo 5 MB.');
+      const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
+      const path = authData.user.id + '/avatar.' + extension;
+      const { error: uploadError } = await supabase.storage.from('medlink-avatars').upload(path, blob, {
+        upsert: true,
+        contentType: mimeType,
+        cacheControl: '3600',
+      });
+      if (uploadError) throw uploadError;
+      const { data: publicUrl } = supabase.storage.from('medlink-avatars').getPublicUrl(path);
+      setPublicAvatar(publicUrl.publicUrl + '?v=' + Date.now());
+      Alert.alert('Fotografia carregada', 'A fotografia foi carregada. Toque em Guardar alterações para publicar no seu perfil.');
+    } catch (cause) {
+      Alert.alert('Falha no carregamento', cause instanceof Error ? cause.message : 'Não foi possível carregar a fotografia.');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
 
   async function saveProfile() {
     const fullName = editName.trim();
@@ -150,9 +199,9 @@ export default function Profile() {
       ) : (
         <>
           <View style={s.profile}>
-            <View style={s.avatar}>
+            {publicAvatar ? <Image source={{ uri: publicAvatar }} style={s.avatar} /> : <View style={s.avatar}>
               <Ionicons name="person" size={30} color={theme.colors.blue} />
-            </View>
+            </View>}
             <Text style={s.name}>{name}</Text>
             <Text style={s.email}>{email || 'Conta não autenticada'}</Text>
             {!!phone && <Text style={s.phone}>{phone}</Text>}
@@ -244,8 +293,18 @@ export default function Profile() {
             <TextInput value={publicProvince} onChangeText={setPublicProvince} placeholder="Província" style={s.input} maxLength={100}/>
             <Text style={s.inputLabel}>Município</Text>
             <TextInput value={publicMunicipality} onChangeText={setPublicMunicipality} placeholder="Município" style={s.input} maxLength={100}/>
-            <Text style={s.inputLabel}>URL HTTPS da fotografia (opcional)</Text>
-            <TextInput value={publicAvatar} onChangeText={setPublicAvatar} placeholder="https://..." autoCapitalize="none" style={s.input} maxLength={1000}/>
+            <Text style={s.inputLabel}>Fotografia de perfil</Text>
+            <View style={s.avatarActions}>
+              <Pressable style={s.chooseAvatarButton} onPress={() => void chooseAvatar()} disabled={uploadingAvatar}>
+                {uploadingAvatar ? <ActivityIndicator color="white" size="small" /> : <Ionicons name="image-outline" size={17} color="white" />}
+                <Text style={s.chooseAvatarText}>{uploadingAvatar ? 'A carregar…' : 'Escolher na galeria'}</Text>
+              </Pressable>
+              {!!publicAvatar && <Pressable style={s.removeAvatarButton} onPress={() => setPublicAvatar('')}>
+                <Ionicons name="trash-outline" size={16} color={theme.colors.danger} />
+                <Text style={s.removeAvatarText}>Remover</Text>
+              </Pressable>}
+            </View>
+            {!!publicAvatar && <Image source={{ uri: publicAvatar }} style={s.avatarPreview} />}
             <Text style={s.emailNote}>O endereço de email não pode ser alterado nesta opção. Os campos acima serão visíveis no seu perfil público.</Text>
             <Pressable style={[s.saveButton, saving && s.disabled]} onPress={saveProfile} disabled={saving}>
               {saving ? <ActivityIndicator color="white" /> : <Text style={s.saveButtonText}>Guardar alterações</Text>}
@@ -265,6 +324,12 @@ const s = StyleSheet.create({
   muted: { fontSize: 12, color: theme.colors.muted },
   profile: { alignItems: 'center', backgroundColor: 'white', borderWidth: 1, borderColor: theme.colors.border, borderRadius: 20, padding: 22, marginTop: 20 },
   avatar: { width: 70, height: 70, borderRadius: 24, backgroundColor: theme.colors.blueLight, alignItems: 'center', justifyContent: 'center' },
+  avatarActions: { flexDirection: 'row', alignItems: 'center', gap: 9, flexWrap: 'wrap' },
+  chooseAvatarButton: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: theme.colors.blue, borderRadius: 11, paddingHorizontal: 13, paddingVertical: 11 },
+  chooseAvatarText: { color: 'white', fontSize: 11, fontWeight: '800' },
+  removeAvatarButton: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 10 },
+  removeAvatarText: { color: theme.colors.danger, fontSize: 11, fontWeight: '800' },
+  avatarPreview: { width: 72, height: 72, borderRadius: 20, marginTop: 10, alignSelf: 'flex-start' },
   name: { fontSize: 17, fontWeight: '900', color: theme.colors.navy, marginTop: 12 },
   email: { fontSize: 12, color: theme.colors.muted, marginTop: 4 },
   phone: { fontSize: 12, color: theme.colors.text, marginTop: 5 },
