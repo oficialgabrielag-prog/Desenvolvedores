@@ -2,11 +2,22 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
+import { ensurePermission } from '@/lib/permissions';
 
 export async function registerPushDevice(userId: string) {
   const client = supabase;
   if (!client || (Platform.OS !== 'android' && Platform.OS !== 'ios')) return;
   try {
+    // Keep the channel creation before asking permission or requesting a token.
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'Notificações MEDLINK',
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#145DA0',
+      });
+    }
+
     const { data: preferences } = await client
       .from('notification_preferences')
       .select('appointment_updates,health_reminders,product_updates,chat_updates,feed_updates')
@@ -21,31 +32,20 @@ export async function registerPushDevice(userId: string) {
       preferences.feed_updates;
     if (!enabled) return;
 
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'Notificações MEDLINK',
-        importance: Notifications.AndroidImportance.HIGH,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#145DA0',
-      });
+    const permission = await ensurePermission('notificacoes');
+    if (permission !== 'concedida') {
+      console.info('[MEDLINK push] permissão não concedida', permission);
+      return;
     }
 
-    const permission = await Notifications.getPermissionsAsync();
-    let status = permission.status;
-    if (status !== 'granted') {
-      const requested = await Notifications.requestPermissionsAsync();
-      status = requested.status;
-    }
-    if (status !== 'granted') return;
-
-    const projectId =
-      Constants.expoConfig?.extra?.eas?.projectId ??
-      Constants.easConfig?.projectId;
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
     if (!projectId) {
       console.warn('MEDLINK push: EAS projectId is missing from the app configuration.');
       return;
     }
 
+    // Expo Push Token is intentionally retained: device_push_tokens and the
+    // existing send-medlink-push Edge Function validate and deliver this format.
     const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     const { error } = await client.from('device_push_tokens').upsert(
       { user_id: userId, expo_push_token: token, device_platform: Platform.OS, last_seen_at: new Date().toISOString() },
