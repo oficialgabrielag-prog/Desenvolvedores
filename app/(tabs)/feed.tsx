@@ -27,6 +27,7 @@ export default function HealthFeed() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [posting, setPosting] = useState(false);
+  const [shareToKonecta, setShareToKonecta] = useState(false);
 
   const load = useCallback(async () => {
     if (!supabase) { setLoading(false); return; }
@@ -83,10 +84,11 @@ export default function HealthFeed() {
     if (!supabase || !content || posting) return;
     if (content.length > 2000) return Alert.alert('Texto demasiado longo', 'O limite é de 2.000 caracteres.');
     setPosting(true);
-    const { error } = await supabase.from('health_feed_posts').insert({ author_id: userId, content });
+    const { error } = await supabase.from('health_feed_posts').insert({ author_id: userId, content, share_to_konecta: shareToKonecta });
     setPosting(false);
     if (error) return Alert.alert('Não foi possível publicar', 'Verifique a ligação e tente novamente.');
     setDraft('');
+    setShareToKonecta(false);
     await load();
   }
 
@@ -186,6 +188,10 @@ export default function HealthFeed() {
       </View>
       <View style={s.composer}>
         <TextInput value={draft} onChangeText={setDraft} multiline maxLength={2000} placeholder="O que gostaria de partilhar? (apenas texto)" placeholderTextColor="#91A0B1" style={s.input}/>
+        <Pressable onPress={() => setShareToKonecta(value => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: shareToKonecta }} style={s.shareToggle}>
+          <Ionicons name={shareToKonecta ? 'checkbox' : 'square-outline'} size={18} color={theme.colors.blue}/>
+          <Text style={s.shareToggleText}>Partilhar também na KONECTA</Text>
+        </Pressable>
         <View style={s.composerFooter}>
           <Text style={s.helper}>{draft.length}/2000 · Não inclua dados pessoais ou exames identificáveis.</Text>
           <Pressable disabled={!draft.trim() || posting} onPress={publish} style={[s.publish, (!draft.trim() || posting) && { opacity: 0.5 }]}>
@@ -256,6 +262,8 @@ const s=StyleSheet.create({
   headerIcon:{width:44,height:44,borderRadius:14,backgroundColor:'white',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:theme.colors.border},
   composer:{backgroundColor:'white',borderWidth:1,borderColor:theme.colors.border,borderRadius:17,marginHorizontal:16,padding:12,marginBottom:12},
   input:{minHeight:64,maxHeight:130,textAlignVertical:'top',fontSize:13,color:theme.colors.text},
+  shareToggle:{flexDirection:'row',alignItems:'center',gap:7,alignSelf:'flex-start',paddingVertical:8},
+  shareToggleText:{fontSize:11,fontWeight:'700',color:theme.colors.blue},
   composerFooter:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
   helper:{fontSize:10,color:theme.colors.muted,flex:1,lineHeight:15},
   publish:{backgroundColor:theme.colors.blue,borderRadius:11,paddingHorizontal:13,paddingVertical:10,flexDirection:'row',alignItems:'center',gap:6},
