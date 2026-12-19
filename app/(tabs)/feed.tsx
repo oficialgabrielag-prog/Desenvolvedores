@@ -16,6 +16,7 @@ export default function HealthFeed() {
   const insets = useSafeAreaInsets();
   const [posts, setPosts] = useState<Post[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
+  const [avatars, setAvatars] = useState<Record<string, string>>({});
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
   const [expanded, setExpanded] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -49,6 +50,7 @@ export default function HealthFeed() {
         resolvedNames = resolved?.names ?? {};
         resolvedAvatars = resolved?.avatars ?? {};
         setNames(current => ({ ...current, ...resolvedNames }));
+        setAvatars(current => ({ ...current, ...resolvedAvatars }));
       }
       const nativePosts = rows.map(row => ({ ...row, origin: 'medlink' as const, avatar_url: resolvedAvatars[row.author_id] ?? null }));
       const externalPosts: Post[] = (konectaRows ?? []).map(row => ({
@@ -95,6 +97,7 @@ export default function HealthFeed() {
     if (ids.length) {
       const { data: resolved } = await supabase.functions.invoke('medlink-social', { body: { action: 'resolve_profiles', user_ids: ids } });
       setNames(current => ({ ...current, ...(resolved?.names ?? {}) }));
+      setAvatars(current => ({ ...current, ...(resolved?.avatars ?? {}) }));
     }
   }
 
@@ -113,8 +116,9 @@ export default function HealthFeed() {
     setComments(current => ({ ...current, [postId]: rows }));
     const ids = [...new Set(rows.map(row => row.author_id))];
     if (ids.length) {
-      const { data: profiles } = await supabase.from('profiles').select('id,full_name').in('id', ids);
-      setNames(current => ({ ...current, ...Object.fromEntries((profiles ?? []).map((p: any) => [p.id, p.full_name || 'Utilizador MEDLINK'])) }));
+      const { data: resolved } = await supabase.functions.invoke('medlink-social', { body: { action: 'resolve_profiles', user_ids: ids } });
+      setNames(current => ({ ...current, ...(resolved?.names ?? {}) }));
+      setAvatars(current => ({ ...current, ...(resolved?.avatars ?? {}) }));
     }
   }
 
@@ -212,11 +216,14 @@ export default function HealthFeed() {
               </View>
               {expanded === post.id && <View style={s.comments}>
                 {postComments.map(comment => <View key={comment.id} style={[s.comment, comment.parent_comment_id && { marginLeft: 22 }]}>
-                  <ClickableName name={names[comment.author_id] ?? 'Utilizador MEDLINK'} userId={comment.author_id} style={s.commentAuthor}/>
-                  <LinkifiedText style={s.commentText}>{comment.content}</LinkifiedText>
-                  <Pressable onPress={() => setReplyTo(comment)}><Text style={s.reply}>Responder</Text></Pressable>
+                  {avatars[comment.author_id] ? <Image source={{uri:avatars[comment.author_id]}} style={s.commentAvatar}/> : <View style={s.commentAvatarFallback}><Ionicons name="person" size={13} color={theme.colors.blue}/></View>}
+                  <View style={{flex:1}}>
+                    <ClickableName name={names[comment.author_id] ?? 'Utilizador MEDLINK'} userId={comment.author_id} style={s.commentAuthor}/>
+                    <LinkifiedText style={s.commentText}>{comment.content}</LinkifiedText>
+                    <Pressable onPress={() => setReplyTo(comment)}><Text style={s.reply}>Responder</Text></Pressable>
+                  </View>
                 </View>)}
-                {!!replyTo && <Text style={s.replying}>A responder a {names[replyTo.author_id] ?? 'utilizador'} · <Text onPress={() => setReplyTo(null)} style={s.reply}>Cancelar</Text></Text>}
+                {!!replyTo && <View style={s.replying}><Text style={s.replyingText}>A responder a </Text><ClickableName name={names[replyTo.author_id] ?? 'utilizador'} userId={replyTo.author_id} style={s.replyingName}/><Text onPress={() => setReplyTo(null)} style={s.reply}> · Cancelar</Text></View>}
                 <View style={s.commentComposer}>
                   <TextInput value={commentDraft} onChangeText={setCommentDraft} placeholder="Escreva um comentário…" placeholderTextColor="#91A0B1" style={s.commentInput}/>
                   <Pressable onPress={() => void sendComment(post.id)} disabled={!commentDraft.trim()}><Ionicons name="send" size={20} color={theme.colors.blue}/></Pressable>
@@ -262,7 +269,9 @@ const s=StyleSheet.create({
   commentAuthor:{fontSize:10,fontWeight:'900',color:theme.colors.navy},
   commentText:{fontSize:12,color:theme.colors.text,marginTop:4,lineHeight:17},
   reply:{fontSize:10,color:theme.colors.blue,fontWeight:'900',marginTop:6},
-  replying:{fontSize:10,color:theme.colors.muted,marginBottom:7},
+  replying:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',marginBottom:7},
+  replyingText:{fontSize:10,color:theme.colors.muted},
+  replyingName:{fontSize:10,fontWeight:'900',color:theme.colors.blue},
   commentComposer:{flexDirection:'row',alignItems:'center',gap:9,borderWidth:1,borderColor:theme.colors.border,borderRadius:12,paddingHorizontal:11},
   commentInput:{flex:1,minHeight:42,fontSize:12,color:theme.colors.text},
   center:{flex:1,alignItems:'center',justifyContent:'center',gap:9},
