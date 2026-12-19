@@ -12,32 +12,40 @@ const tabIcon = (name: TabIconName) => ({ color, focused }: { color: ColorValue;
   </View>
 );
 
+// Keep secondary screens navigable without adding buttons to the main tab bar.
+// Do not use href:null here: Expo Router 58 redirects focused hidden tabs
+// to the initial tab. A null tabBarButton hides only the button.
+const hiddenTabButton = () => null;
+
 export default function TabsLayout() {
   return (
-    <Tabs screenOptions={{
-      headerShown: false,
-      tabBarActiveTintColor: theme.colors.blue,
-      tabBarInactiveTintColor: '#91A0B1',
-      tabBarStyle: { height: 64, paddingTop: 5, paddingBottom: 5, borderTopColor: theme.colors.border, backgroundColor: 'white', elevation: 10 },
-      tabBarLabelStyle: { fontSize: 10, fontWeight: '700', marginTop: 0 },
-      tabBarItemStyle: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 0 },
-    }}>
+    <Tabs
+      backBehavior="history"
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: theme.colors.blue,
+        tabBarInactiveTintColor: '#91A0B1',
+        tabBarStyle: { height: 64, paddingTop: 5, paddingBottom: 5, borderTopColor: theme.colors.border, backgroundColor: 'white', elevation: 10 },
+        tabBarLabelStyle: { fontSize: 10, fontWeight: '700', marginTop: 0 },
+        tabBarItemStyle: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 0 },
+      }}
+    >
       <Tabs.Screen name="index" options={{ title: 'Início', tabBarIcon: tabIcon('home-outline') }} />
       <Tabs.Screen name="feed" options={{ title: 'Feed', tabBarIcon: tabIcon('heart-outline') }} />
       <Tabs.Screen name="messages" options={{ title: 'Mensagens', tabBarIcon: tabIcon('chatbubbles-outline') }} />
       <Tabs.Screen name="ai" options={{ title: 'IA', tabBarIcon: tabIcon('chatbubble-ellipses-outline') }} />
       <Tabs.Screen name="profile" options={{ title: 'Perfil', tabBarIcon: tabIcon('person-outline') }} />
-      <Tabs.Screen name="more" options={{ href: null }} />
-      <Tabs.Screen name="services" options={{ href: null }} />
-      <Tabs.Screen name="professionals" options={{ href: null }} />
-      <Tabs.Screen name="appointments" options={{ href: null }} />
-      <Tabs.Screen name="health-passport" options={{ href: null }} />
-      <Tabs.Screen name="emergency-settings" options={{ href: null }} />
-      <Tabs.Screen name="provider-appointments" options={{ href: null }} />
-      <Tabs.Screen name="admin" options={{ href: null }} />
-      <Tabs.Screen name="plans" options={{ href: null }} />
-      <Tabs.Screen name="people" options={{ href: null }} />
-      <Tabs.Screen name="notifications" options={{ href: null }} />
+      <Tabs.Screen name="more" options={{ tabBarButton: hiddenTabButton }} />
+      <Tabs.Screen name="services" options={{ tabBarButton: hiddenTabButton }} />
+      <Tabs.Screen name="professionals" options={{ tabBarButton: hiddenTabButton }} />
+      <Tabs.Screen name="appointments" options={{ tabBarButton: hiddenTabButton }} />
+      <Tabs.Screen name="health-passport" options={{ tabBarButton: hiddenTabButton }} />
+      <Tabs.Screen name="emergency-settings" options={{ tabBarButton: hiddenTabButton }} />
+      <Tabs.Screen name="provider-appointments" options={{ tabBarButton: hiddenTabButton }} />
+      <Tabs.Screen name="admin" options={{ tabBarButton: hiddenTabButton }} />
+      <Tabs.Screen name="plans" options={{ tabBarButton: hiddenTabButton }} />
+      <Tabs.Screen name="people" options={{ tabBarButton: hiddenTabButton }} />
+      <Tabs.Screen name="notifications" options={{ tabBarButton: hiddenTabButton }} />
     </Tabs>
   );
 }
