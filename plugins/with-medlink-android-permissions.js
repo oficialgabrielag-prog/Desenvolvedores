@@ -30,19 +30,20 @@ module.exports = function withMedlinkAndroidPermissions(config) {
       );
 
       if (matches.length > 0) {
-        const declaration = matches[0];
-        if (declaration.$) {
+        for (const declaration of matches) {
+          if (!declaration.$) continue;
           delete declaration.$['tools:node'];
           delete declaration.$['tools:selector'];
         }
         // Keep one normal declaration for each required permission.
         let kept = false;
-        for (let index = normalized.length - 1; index >= 0; index -= 1) {
+        for (let index = 0; index < normalized.length; index += 1) {
           if (normalized[index].$?.['android:name'] !== permission) continue;
           if (!kept) {
             kept = true;
           } else {
             normalized.splice(index, 1);
+            index -= 1;
           }
         }
       } else {
