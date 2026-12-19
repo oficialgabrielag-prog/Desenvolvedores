@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   configure-and-build:
-    name: Link MEDLINK to konectaonline and build APK
+    name: Link MEDLINK to medlinkao and build APK
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -45,15 +45,12 @@ jobs:
           for y in range(h):
               row = bytearray([0])
               for x in range(w):
-                  # Blue rounded-square app tile with a centered white medical cross.
                   inside = 28 <= x < 484 and 28 <= y < 484
                   if inside:
                       edge = min(x-28, 483-x, y-28, 483-y)
                       if edge < 34:
-                          cx = 256 if x < 256 else 256
-                          cy = 256
-                          dx = max(0, abs(x-cx)-194)
-                          dy = max(0, abs(y-cy)-194)
+                          dx = max(0, abs(x-256)-194)
+                          dy = max(0, abs(y-256)-194)
                           if dx*dx + dy*dy > 34*34:
                               inside = False
                   if not inside:
@@ -73,33 +70,26 @@ jobs:
           PY
           file assets/medlink-icon.png
 
+      - name: Validate Expo configuration
+        env:
+          CI: "1"
+        run: |
+          npx expo config --type public
+          node -e "const c=require('./app.json').expo; if(c.owner!=='medlinkao'||c.extra?.eas?.projectId!=='f4b8c3d0-8a4d-4d3c-9e2a-1f6b7a4d2c91') process.exit(1)"
+
       - name: Run Android Expo prebuild
         env:
           CI: "1"
         run: npx expo prebuild --platform android --no-install
 
-      - name: Link or create EAS project under konectaonline
+      - name: Verify EAS project access
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           CI: "1"
-        run: npx eas-cli@latest init --account konectaonline
-
-      - name: Save EAS project ID to repository
-        run: |
-          if ! git diff --quiet -- app.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add app.json
-            git commit -m "Link MEDLINK to konectaonline EAS project"
-            git push origin HEAD:medlink-native-app
-          else
-            echo "EAS project ID already configured."
-          fi
+        run: npx eas-cli@latest project:info
 
       - name: Build Android preview APK with EAS
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           CI: "1"
         run: npx eas-cli@latest build --platform android --profile preview --non-interactive
-
-# Rebuild MEDLINK 1.0.2 after audit fixes: microphone manifest, internal navigation, profile scrolling and admin authentication.
