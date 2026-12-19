@@ -8,8 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Message = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string };
 
-export default function PrivatePatientChat(
-  const insets = useSafeAreaInsets();) {
+export default function PrivatePatientChat() {
+  const insets = useSafeAreaInsets();
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
   const [userId, setUserId] = useState('');
   const [recipientName, setRecipientName] = useState('MEDLINK');
