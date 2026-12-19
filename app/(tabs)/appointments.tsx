@@ -12,9 +12,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { ClickableName } from '@/components/ClickableName';
 
 type Facility = { id: string; name: string; municipality: string; province: string };
-type Professional = { id: string; full_name: string; specialty: string; municipality: string; province: string };
+type Professional = { id: string; applicant_user_id: string; full_name: string; specialty: string; municipality: string; province: string };
 type AppointmentRequest = {
   id: string;
   facility_id: string | null;
@@ -86,7 +87,7 @@ export default function Appointments() {
         .limit(100),
       supabase
         .from('health_professionals')
-        .select('id,full_name,specialty,municipality,province')
+        .select('id,applicant_user_id,full_name,specialty,municipality,province')
         .eq('status', 'active')
         .not('verified_at', 'is', null)
         .order('full_name')
@@ -235,7 +236,7 @@ export default function Appointments() {
               return (
                 <Pressable key={item.id} style={[s.targetItem, active && s.targetSelected]} onPress={() => setSelectedTarget(item.id)}>
                   <View style={{ flex: 1 }}>
-                    <Text style={s.targetName}>{label}</Text>
+                    {targetType === 'professional' ? <ClickableName name={label} userId={(item as Professional).applicant_user_id} style={s.targetName}/> : <Text style={s.targetName}>{label}</Text>}
                     <Text style={s.targetDetail}>{detail}</Text>
                   </View>
                   <Ionicons name={active ? 'radio-button-on' : 'radio-button-off'} size={20} color={active ? theme.colors.blue : theme.colors.muted} />
