@@ -2,6 +2,12 @@ name: MEDLINK EAS Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - medlink-native-app
+    paths:
+      - app.json
+      - .github/workflows/medlink-eas-preview.yml
 
 permissions:
   contents: write
@@ -12,7 +18,7 @@ concurrency:
 
 jobs:
   configure-and-build:
-    name: Link MEDLINK to medlinkao and build APK
+    name: Verify MEDLINK Expo project and build APK
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -47,12 +53,10 @@ jobs:
               for x in range(w):
                   inside = 28 <= x < 484 and 28 <= y < 484
                   if inside:
-                      edge = min(x-28, 483-x, y-28, 483-y)
-                      if edge < 34:
-                          dx = max(0, abs(x-256)-194)
-                          dy = max(0, abs(y-256)-194)
-                          if dx*dx + dy*dy > 34*34:
-                              inside = False
+                      dx = max(0, abs(x-256)-194)
+                      dy = max(0, abs(y-256)-194)
+                      if dx*dx + dy*dy > 34*34 and min(x-28,483-x,y-28,483-y) < 34:
+                          inside = False
                   if not inside:
                       row.extend((0,0,0,0))
                   else:
