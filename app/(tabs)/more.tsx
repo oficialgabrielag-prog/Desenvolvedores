@@ -19,12 +19,18 @@ const items = [
 export default function MoreScreen() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError,setLoadError]=useState('');
   useEffect(() => {
     let active = true;
     (async () => {
       if (!supabase) { if (active) setLoading(false); return; }
-      const { data, error } = await supabase.functions.invoke('medlink-admin', { body: { action: 'whoami' } });
-      if (active) { setIsAdmin(!error && data?.isAdmin === true); setLoading(false); }
+      try {
+        const { data, error } = await supabase.functions.invoke('medlink-admin', { body: { action: 'whoami' } });
+        if (active) { setIsAdmin(!error && data?.isAdmin === true); setLoadError(error?.message??data?.error??''); setLoading(false); }
+      } catch(cause) {
+        console.error('[MEDLINK more] whoami failed',cause);
+        if(active){setLoadError(cause instanceof Error?cause.message:'Falha ao consultar permissões.');setLoading(false);}
+      }
     })();
     return () => { active = false; };
   }, []);
@@ -38,7 +44,7 @@ export default function MoreScreen() {
       <View style={{flex:1}}><Text style={s.itemTitle}>{item.title}</Text><Text style={s.detail}>{item.detail}</Text></View>
       <Ionicons name="chevron-forward" size={18} color="#91A0B1"/>
     </Pressable>)}
-    {loading ? <ActivityIndicator style={{marginTop:14}} color={theme.colors.blue}/> : isAdmin ? <Pressable style={s.item} onPress={() => router.push('/(tabs)/admin' as any)}>
+    {loading ? <ActivityIndicator style={{marginTop:14}} color={theme.colors.blue}/> : loadError ? <Text style={s.error}>{'Não foi possível confirmar as permissões: '+loadError}</Text> : isAdmin ? <Pressable style={s.item} onPress={() => router.push('/(tabs)/admin' as any)}>
       <View style={s.icon}><Ionicons name="shield-checkmark-outline" size={22} color={theme.colors.blue}/></View>
       <View style={{flex:1}}><Text style={s.itemTitle}>Administração MEDLINK</Text><Text style={s.detail}>Painel restrito de gestão</Text></View>
       <Ionicons name="chevron-forward" size={18} color="#91A0B1"/>
