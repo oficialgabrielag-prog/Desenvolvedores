@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   Alert,
   Image,
   Linking,
@@ -42,6 +44,8 @@ export default function MedlinkBrainScreen() {
   ]);
   const [connected, setConnected] = useState(false);
   const [agentConnected, setAgentConnected] = useState(false);
+  const [agentSpeaking, setAgentSpeaking] = useState(false);
+  const avatarPulse = useRef(new Animated.Value(1)).current;
   const [connecting, setConnecting] = useState(false);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
   const [draft, setDraft] = useState('');
@@ -190,6 +194,9 @@ export default function MedlinkBrainScreen() {
         }
       });
 
+      room.on(RoomEvent.ActiveSpeakersChanged, speakers => {
+        setAgentSpeaking(speakers.some(participant => participant.identity !== room?.localParticipant.identity));
+      });
       room.on(RoomEvent.ParticipantConnected, () => setAgentConnected(true));
       room.on(RoomEvent.ParticipantDisconnected, () => setAgentConnected(room?.remoteParticipants.size ? true : false));
 
@@ -197,6 +204,7 @@ export default function MedlinkBrainScreen() {
         voiceAllowedRef.current = false;
         setConnected(false);
         setAgentConnected(false);
+        setAgentSpeaking(false);
         setMicrophoneEnabled(false);
         roomRef.current = null;
         if (audioActiveRef.current) {
@@ -351,6 +359,7 @@ export default function MedlinkBrainScreen() {
   useEffect(() => {
     return () => {
       const room = roomRef.current;
+      avatarPulse.stopAnimation();
       roomRef.current = null;
       setAgentConnected(false);
       voiceAllowedRef.current = false;
@@ -358,7 +367,21 @@ export default function MedlinkBrainScreen() {
       if (responseTimeoutRef.current) clearTimeout(responseTimeoutRef.current);
       if (audioActiveRef.current) void AudioSession.stopAudioSession();
     };
-  }, []);
+  }, [avatarPulse]);
+
+  useEffect(() => {
+    avatarPulse.stopAnimation();
+    if (!agentSpeaking) {
+      Animated.timing(avatarPulse, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+      return;
+    }
+    const pulse = Animated.loop(Animated.sequence([
+      Animated.timing(avatarPulse, { toValue: 1.055, duration: 420, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.timing(avatarPulse, { toValue: 1, duration: 420, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+    ]));
+    pulse.start();
+    return () => pulse.stop();
+  }, [agentSpeaking, avatarPulse]);
 
   return (
     <KeyboardAvoidingView
@@ -367,13 +390,17 @@ export default function MedlinkBrainScreen() {
       keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
     >
       <View style={s.header}>
-        <View style={s.logo}><Ionicons name="medical" size={30} color="white" /></View>
+        <Animated.View style={[s.heroAvatarFrame, { transform: [{ scale: avatarPulse }] }, agentSpeaking && s.heroAvatarSpeaking]}>
+          <Image source={{ uri: 'https://eurzkmedgpulncxemqil.supabase.co/storage/v1/object/public/medlink-assistant/file_0000000033c88246ab465b5a7b8aafed.png' }} style={s.heroAvatar} resizeMode="cover" accessibilityLabel="Retrato da assistente virtual MEDLINK" />
+          <View style={s.avatarOnlineDot} />
+        </Animated.View>
         <View style={s.headerText}>
           <Text style={s.eyebrow}>ASSISTENTE DIGITAL DE SAÚDE</Text>
           <Text style={s.title}>MEDLINK Brain</Text>
+        <Text style={s.assistantIdentity}>Assistente virtual · IA da MEDLINK</Text>
           <View style={s.statusRow}>
             <View style={[s.dot, connected ? s.online : s.offline]} />
-            <Text style={s.status}>{connecting ? 'A ligar ao MEDLINK Brain…' : connected ? (agentConnected ? (microphoneEnabled ? 'Brain ligado · voz e texto' : 'Brain ligado · texto') : 'Sala ligada · a aguardar Brain') : 'Aguardando ligação segura'}</Text>
+            <Text style={s.status}>{connecting ? 'A ligar ao MEDLINK Brain…' : connected ? (agentSpeaking ? 'Assistente está a falar…' : agentConnected ? (microphoneEnabled ? 'Brain ligado · voz e texto' : 'Brain ligado · texto') : 'Sala ligada · a aguardar Brain') : 'Aguardando ligação segura'}</Text>
           </View>
         </View>
         <Pressable onPress={() => router.push('/(auth)/language')} style={s.languageButton} accessibilityRole="button" accessibilityLabel="Escolher idioma da IA">
@@ -425,7 +452,7 @@ export default function MedlinkBrainScreen() {
             message.role === 'user' ? s.userRow : s.assistantRow,
           ]}>
             {message.role !== 'user' && (
-              <View style={s.smallLogo}><Ionicons name="medical-outline" size={15} color={theme.colors.blue} /></View>
+              <Image source={{ uri: 'https://eurzkmedgpulncxemqil.supabase.co/storage/v1/object/public/medlink-assistant/file_0000000033c88246ab465b5a7b8aafed.png' }} style={s.smallAvatar} resizeMode="cover" accessibilityLabel="Assistente virtual MEDLINK" />
             )}
             <View style={[
               s.bubble,
@@ -480,7 +507,11 @@ export default function MedlinkBrainScreen() {
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#F6F9FC', paddingHorizontal: 15, paddingTop: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 13, paddingVertical: 5 },
-  logo: { width: 56, height: 56, borderRadius: 15, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
+  heroAvatarFrame: { width: 62, height: 62, borderRadius: 21, overflow: 'visible', borderWidth: 2, borderColor: '#D5E9F8', backgroundColor: '#EAF3FB' },
+  heroAvatarSpeaking: { borderColor: '#159B65' },
+  heroAvatar: { width: '100%', height: '100%', borderRadius: 19 },
+  avatarOnlineDot: { position: 'absolute', right: -2, bottom: -2, width: 14, height: 14, borderRadius: 7, backgroundColor: '#159B65', borderWidth: 2, borderColor: '#F6F9FC' },
+  assistantIdentity: { fontSize: 9, color: '#71869A', marginTop: 2, fontWeight: '700' },
   headerText: { flex: 1 },
   languageButton: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D7E6F3' },
   eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8, color: theme.colors.blue },
@@ -508,7 +539,7 @@ const s = StyleSheet.create({
   messageRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, maxWidth: '100%', minWidth: 0 },
   userRow: { alignSelf: 'flex-end' },
   assistantRow: { alignSelf: 'flex-start' },
-  smallLogo: { width: 27, height: 27, borderRadius: 9, backgroundColor: '#EAF2F9', alignItems: 'center', justifyContent: 'center' },
+  smallAvatar: { width: 30, height: 30, borderRadius: 10, backgroundColor: '#EAF2F9', borderWidth: 1, borderColor: '#DCE8F3' },
   bubble: { borderRadius: 17, paddingHorizontal: 14, paddingVertical: 12, maxWidth: '80%', flexShrink: 1 },
   userBubble: { backgroundColor: theme.colors.blue, borderBottomRightRadius: 5 },
   assistantBubble: { backgroundColor: 'white', borderWidth: 1, borderColor: '#E3EAF1', borderBottomLeftRadius: 5 },
