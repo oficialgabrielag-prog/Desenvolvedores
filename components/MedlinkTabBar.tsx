@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { theme } from '@/constants/theme';
 
 const ACTIVE = theme.colors.blue;
@@ -20,7 +20,7 @@ export function MedlinkTabBar({ state, descriptors, navigation }: BottomTabBarPr
         const label = typeof options.tabBarLabel === 'string'
           ? options.tabBarLabel
           : options.title ?? route.name;
-        const color = focused ? ACTIVE : INACTIVE;
+        const color: ColorValue = focused ? ACTIVE : INACTIVE;
 
         const onPress = () => {
           const event = navigation.emit({
