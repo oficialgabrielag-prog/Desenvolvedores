@@ -3,8 +3,9 @@ import { Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons';
 import { ensurePermission, type MedlinkPermission, type MedlinkPermissionStatus } from '@/lib/permissions';
 import { theme } from '@/constants/theme';
+import { registerPushDevice } from '@/lib/push';
 
-type Props = { onClose: () => void };
+type Props = { userId: string; onClose: () => void };
 
 const ITEMS: { key: MedlinkPermission; title: string; detail: string; icon: 'notifications-outline' | 'mic-outline' | 'camera-outline' }[] = [
   { key: 'notificacoes', title: 'Notificações', detail: 'Receba actualizações de consultas, mensagens e alertas importantes.', icon: 'notifications-outline' },
@@ -12,7 +13,7 @@ const ITEMS: { key: MedlinkPermission; title: string; detail: string; icon: 'not
   { key: 'camara', title: 'Câmara', detail: 'Permite videochamadas e capturar imagens quando escolher utilizar essa função.', icon: 'camera-outline' },
 ];
 
-export default function PermissionOnboarding({ onClose }: Props) {
+export default function PermissionOnboarding({ userId, onClose }: Props) {
   const [statuses, setStatuses] = useState<Partial<Record<MedlinkPermission, MedlinkPermissionStatus>>>({});
   const [busy, setBusy] = useState<MedlinkPermission | null>(null);
 
@@ -21,6 +22,7 @@ export default function PermissionOnboarding({ onClose }: Props) {
     const status = await ensurePermission(permission);
     setStatuses(current => ({ ...current, [permission]: status }));
     setBusy(null);
+    if (permission === 'notificacoes' && status === 'concedida') void registerPushDevice(userId);
     if (status === 'bloqueada') {
       // The user may open settings explicitly from the card below.
     }
