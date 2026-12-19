@@ -23,7 +23,7 @@
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/medlink-icon.png",
-        "backgroundColor": "#1769AA"
+        "backgroundColor": "#1877F2"
       }
     },
     "plugins": [
@@ -31,7 +31,7 @@
       [
         "expo-notifications",
         {
-          "color": "#145DA0",
+          "color": "#1877F2",
           "defaultChannel": "default"
         }
       ],
