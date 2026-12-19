@@ -60,7 +60,7 @@ jobs:
         run: |
           set -e
           npx eas-cli@latest build:download --build-id 97fcd2e7-8c53-4da2-998c-501f59ce179b --non-interactive
-          APK="$(find . -type f -name '*.apk' -not -path './node_modules/*' -print -quit)"
+          APK="$(find /tmp/runner/eas-cli-nodejs/eas-build-run-cache -type f -name '*.apk' -print -quit)"
           if [ -z "$APK" ]; then
             echo "Baseline APK was not downloaded; cannot produce the before-permissions report."
             exit 1
