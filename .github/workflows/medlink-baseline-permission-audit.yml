@@ -1,0 +1,37 @@
+name: MEDLINK baseline APK permission audit
+
+on:
+  push:
+    branches:
+      - medlink-fase-microfone-push-tabs-2026-12-19
+    paths:
+      - '.github/workflows/medlink-baseline-permission-audit.yml'
+
+jobs:
+  audit-baseline-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download the current baseline APK
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          CI: "1"
+        run: |
+          npx eas-cli@latest build:download --build-id 97fcd2e7-8c53-4da2-998c-501f59ce179b --non-interactive
+          APK="$(find . -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "The baseline APK was not downloaded."
+            exit 1
+          fi
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          AAPT2="$(find "$SDK_ROOT/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
+          if [ -z "$AAPT2" ]; then
+            echo "aapt2 was not found."
+            exit 1
+          fi
+          echo "===== AAPT2 DUMP PERMISSIONS — BASELINE APK ====="
+          "$AAPT2" dump permissions "$APK"
