@@ -76,7 +76,7 @@ Deno.serve(async(req:Request)=>{
   const incoming=(requests??[]).filter((r:any)=>r.status==="pending"&&r.addressee_id===userId).map(shape);
   const outgoing=(requests??[]).filter((r:any)=>r.status==="pending"&&r.requester_id===userId).map(shape);
   const friends=(requests??[]).filter((r:any)=>r.status==="accepted").map(shape);
-  const {data:notices}=await db.from("medlink_notifications").select("id,title,body,notification_type,data,read_at,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(60);
+  const {data:notices}=await db.from("medlink_notifications").select("id,actor_id,title,body,notification_type,data,read_at,created_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(60);
   return json({incoming,outgoing,friends,notifications:notices??[]});
  }
  if(action==="send_friend_request"){
