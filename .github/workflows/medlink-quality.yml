@@ -29,7 +29,7 @@ jobs:
           CI: "1"
         run: |
           npx eas-cli@latest build:download --build-id 97fcd2e7-8c53-4da2-998c-501f59ce179b --non-interactive
-          APK="$(find . -type f -name '*.apk' -print -quit)"
+          APK="$(find /tmp/runner/eas-cli-nodejs/eas-build-run-cache -type f -name '*.apk' -print -quit)"
           if [ -z "$APK" ]; then
             echo "Baseline APK download failed."
             exit 1
