@@ -21,7 +21,7 @@ export function LinkifiedText({ children, style, linkStyle, numberOfLines }: Pro
       const trimmed = raw.replace(TRAILING, '');
       if (index > cursor) result.push({ text: children.slice(cursor, index) });
       if (trimmed) {
-        const url = trimmed.startsWith('www.') ? 'https://' + trimmed : trimmed;
+        const url = /^https?:\\/\\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
         try {
           const parsed = new URL(url);
           if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
