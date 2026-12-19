@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
@@ -25,6 +25,7 @@ export default function HealthFeed() {
   const [userId, setUserId] = useState('');
   const [isProfessional, setIsProfessional] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [posting, setPosting] = useState(false);
 
   const load = useCallback(async () => {
@@ -71,6 +72,11 @@ export default function HealthFeed() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  async function refreshFeed() {
+    setRefreshing(true);
+    try { await load(); } finally { setRefreshing(false); }
+  }
 
   async function publish() {
     const content = draft.trim();
@@ -189,7 +195,11 @@ export default function HealthFeed() {
         </View>
       </View>
       {loading ? <View style={s.center}><ActivityIndicator size="large" color={theme.colors.blue}/><Text style={s.helper}>A carregar o feed…</Text></View> : (
-        <ScrollView contentContainerStyle={s.list} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={s.list}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refreshFeed()} tintColor={theme.colors.blue}/>}
+        >
           {posts.length === 0 ? <View style={s.empty}><Ionicons name="chatbubbles-outline" size={34} color={theme.colors.blue}/><Text style={s.emptyTitle}>Ainda não há publicações</Text><Text style={s.helper}>Seja a primeira pessoa a partilhar uma mensagem.</Text></View> : posts.map(post => {
             const postComments = comments[post.id] ?? [];
             return <View key={post.id} style={s.post}>
