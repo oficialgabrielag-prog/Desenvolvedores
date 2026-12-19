@@ -8,13 +8,13 @@ import type { ComponentProps } from 'react';
 type TabIconName = ComponentProps<typeof Ionicons>['name'];
 const tabIcon = (name: TabIconName) => ({ color, focused }: { color: ColorValue; focused: boolean; size: number }) => (
   <View style={{ alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-    <Ionicons name={name} color={String(color)} size={23} />
+    <Ionicons name={name} color={String(color)} size={24} />
     <View style={{ height: 3, width: 20, borderRadius: 2, marginTop: 2, backgroundColor: focused ? theme.colors.blue : 'transparent' }} />
   </View>
 );
 
 const tabLabel = (label: string) => ({ color }: { focused: boolean; color: ColorValue }) => (
-  <Text numberOfLines={1} allowFontScaling={false} style={{ color, fontSize: 11, fontWeight: '700', textAlign: 'center', includeFontPadding: false }}>{label}</Text>
+  <Text numberOfLines={1} allowFontScaling={false} style={{ color, fontSize: 11, fontWeight: '700', textAlign: 'center', includeFontPadding: false, flexShrink: 1 }}>{label}</Text>
 );
 
 // Keep secondary screens navigable without adding buttons to the main tab bar.
@@ -32,7 +32,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: theme.colors.blue,
         tabBarInactiveTintColor: '#91A0B1',
         tabBarStyle: {
-          height: 60 + bottomInset,
+          height: 64 + bottomInset,
           paddingTop: 4,
           paddingBottom: bottomInset,
           borderTopColor: theme.colors.border,
