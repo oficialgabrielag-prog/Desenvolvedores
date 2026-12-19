@@ -5,7 +5,7 @@ import { theme } from '@/constants/theme';
 
 type Recommendation = {
   post_id: string;
-  body: string;
+  body: string | null;
   created_at: string;
   author_name: string;
   author_avatar_url: string | null;
@@ -65,7 +65,7 @@ export default function CrossPlatformRecommendations() {
               <Text numberOfLines={1} style={s.author}>{item.author_name || 'Membro KONECTA'}</Text>
               <Ionicons name="open-outline" size={14} color={theme.colors.blue}/>
             </View>
-            <Text numberOfLines={4} style={s.content}>{item.body}</Text>
+            <Text numberOfLines={4} style={s.content}>{item.body || 'Publicação partilhada na KONECTA.'}</Text>
             <Text style={s.open}>Abrir publicação original ›</Text>
           </Pressable>
         ))}
