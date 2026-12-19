@@ -46,6 +46,7 @@ export default function MedlinkBrainScreen() {
   const [agentConnected, setAgentConnected] = useState(false);
   const [agentSpeaking, setAgentSpeaking] = useState(false);
   const avatarPulse = useRef(new Animated.Value(1)).current;
+  const avatarDrift = useRef(new Animated.Value(0)).current;
   const [connecting, setConnecting] = useState(false);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
   const [draft, setDraft] = useState('');
@@ -370,6 +371,17 @@ export default function MedlinkBrainScreen() {
   }, [avatarPulse]);
 
   useEffect(() => {
+    avatarDrift.setValue(0);
+    const movement = Animated.loop(Animated.sequence([
+      Animated.timing(avatarDrift, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.timing(avatarDrift, { toValue: -1, duration: 2800, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.timing(avatarDrift, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+    ]));
+    movement.start();
+    return () => movement.stop();
+  }, [avatarDrift]);
+
+  useEffect(() => {
     avatarPulse.stopAnimation();
     if (!agentSpeaking) {
       Animated.timing(avatarPulse, { toValue: 1, duration: 220, useNativeDriver: true }).start();
@@ -440,30 +452,28 @@ export default function MedlinkBrainScreen() {
         </View>
       )}
 
-      <ScrollView
-        ref={scrollRef}
-        style={s.messages}
-        contentContainerStyle={s.messagesContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        {messages.map(message => (
-          <View key={message.id} style={[
-            s.messageRow,
-            message.role === 'user' ? s.userRow : s.assistantRow,
-          ]}>
-            {message.role !== 'user' && (
-              <Image source={{ uri: 'https://eurzkmedgpulncxemqil.supabase.co/storage/v1/object/public/medlink-assistant/file_0000000033c88246ab465b5a7b8aafed.png' }} style={s.smallAvatar} resizeMode="cover" accessibilityLabel="Assistente virtual MEDLINK" />
-            )}
-            <View style={[
-              s.bubble,
-              message.role === 'user' ? s.userBubble : message.role === 'system' ? s.systemBubble : s.assistantBubble,
-            ]}>
-              <Text style={[s.messageText, message.role === 'user' ? s.userText : s.assistantText]}>{message.text}</Text>
-            </View>
-          </View>
-        ))}
-      </ScrollView>
-
+      <View style={s.avatarStage}>
+        <Animated.View style={[s.fullAvatarMotion, {
+          transform: [
+            { translateX: avatarDrift.interpolate({ inputRange: [-1, 1], outputRange: [-13, 13] }) },
+            { translateY: avatarDrift.interpolate({ inputRange: [-1, 1], outputRange: [5, -9] }) },
+            { rotate: avatarDrift.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-1.8deg', '0deg', '1.8deg'] }) },
+            { scale: avatarPulse },
+          ],
+        }]}>
+          <Image source={{ uri: 'https://eurzkmedgpulncxemqil.supabase.co/storage/v1/object/public/medlink-assistant/file_0000000033c88246ab465b5a7b8aafed.png' }} style={s.fullAvatar} resizeMode="contain" accessibilityLabel="Assistente virtual MEDLINK em tamanho grande" />
+        </Animated.View>
+        <View style={s.avatarStatusPill}>
+          <View style={[s.dot, connected ? s.online : s.offline]} />
+          <Text style={s.avatarStatusText}>{agentSpeaking ? 'A falar' : connected ? 'Disponível para conversar' : 'Pronta para conversar'}</Text>
+        </View>
+        <View style={s.subtitlePanel}>
+          <Text style={s.subtitleName}>MEDLINK · ASSISTENTE VIRTUAL</Text>
+          <Text style={s.subtitleText} numberOfLines={5}>
+            {([...messages].reverse().find(message => message.role === 'assistant')?.text) || 'Olá! Sou a assistente virtual da MEDLINK. Estou aqui para ajudar.'}
+          </Text>
+        </View>
+      </View>
       <View style={s.controls}>
         <View style={s.composer}>
           <TextInput
@@ -534,19 +544,14 @@ const s = StyleSheet.create({
   noticeText: { flex: 1, fontSize: 11, lineHeight: 17, color: '#52677D' },
   errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FFF3F2', borderWidth: 1, borderColor: '#F4D8D5', borderRadius: 12, padding: 11, marginBottom: 10 },
   errorText: { flex: 1, fontSize: 11, lineHeight: 16, color: theme.colors.danger },
-  messages: { flex: 1 },
-  messagesContent: { paddingVertical: 13, gap: 14, flexGrow: 1, justifyContent: 'flex-end' },
-  messageRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, maxWidth: '100%', minWidth: 0 },
-  userRow: { alignSelf: 'flex-end' },
-  assistantRow: { alignSelf: 'flex-start' },
-  smallAvatar: { width: 30, height: 30, borderRadius: 10, backgroundColor: '#EAF2F9', borderWidth: 1, borderColor: '#DCE8F3' },
-  bubble: { borderRadius: 17, paddingHorizontal: 14, paddingVertical: 12, maxWidth: '80%', flexShrink: 1 },
-  userBubble: { backgroundColor: theme.colors.blue, borderBottomRightRadius: 5 },
-  assistantBubble: { backgroundColor: 'white', borderWidth: 1, borderColor: '#E3EAF1', borderBottomLeftRadius: 5 },
-  systemBubble: { backgroundColor: '#EDF3F8', borderWidth: 1, borderColor: '#E0E8F0' },
-  messageText: { fontSize: 14, lineHeight: 21, flexShrink: 1 },
-  userText: { color: 'white' },
-  assistantText: { color: '#26384B' },
+  avatarStage: { flex: 1, minHeight: 280, backgroundColor: '#EAF3FB', borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#DCE8F3', marginBottom: 8 },
+  fullAvatarMotion: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  fullAvatar: { width: '100%', height: '100%' },
+  avatarStatusPill: { position: 'absolute', top: 12, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 20, paddingHorizontal: 13, paddingVertical: 8 },
+  avatarStatusText: { color: '#29435B', fontSize: 11, fontWeight: '800' },
+  subtitlePanel: { position: 'absolute', left: 12, right: 12, bottom: 12, backgroundColor: 'rgba(10,31,51,0.88)', borderRadius: 16, paddingHorizontal: 15, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
+  subtitleName: { color: '#A9D6FA', fontSize: 9, fontWeight: '900', letterSpacing: 0.8, marginBottom: 5 },
+  subtitleText: { color: 'white', fontSize: 14, lineHeight: 21, fontWeight: '600' },
   controls: { gap: 7, paddingTop: 9 },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, backgroundColor: 'white', borderWidth: 1, borderColor: '#DCE5EE', borderRadius: 20, padding: 7, shadowColor: '#163B5C', shadowOpacity: 0.035, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   input: { flex: 1, minHeight: 52, maxHeight: 112, color: '#26384B', fontSize: 14, paddingHorizontal: 9, paddingVertical: 11, textAlignVertical: 'center' },
