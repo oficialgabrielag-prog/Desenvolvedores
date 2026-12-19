@@ -33,6 +33,12 @@ type ChatMessage = {
   text: string;
 };
 
+type AvatarVideoTrackRef = {
+  participant: any;
+  publication: any;
+  source: any;
+} | null;
+
 export default function MedlinkBrainScreen() {
   const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -45,7 +51,7 @@ export default function MedlinkBrainScreen() {
   const [connected, setConnected] = useState(false);
   const [agentConnected, setAgentConnected] = useState(false);
   const [agentSpeaking, setAgentSpeaking] = useState(false);
-  const [avatarVideoTrackRef, setAvatarVideoTrackRef] = useState<any>(null);
+  const [avatarVideoTrackRef, setAvatarVideoTrackRef] = useState<AvatarVideoTrackRef>(null);
   const avatarPulse = useRef(new Animated.Value(1)).current;
   const avatarDrift = useRef(new Animated.Value(0)).current;
   const avatarJump = useRef(new Animated.Value(0)).current;
@@ -166,6 +172,7 @@ export default function MedlinkBrainScreen() {
       }
 
       room = new Room();
+      const activeRoom = room;
       const receiveTextStream = async (reader: { readAll: () => Promise<string> }, participantInfo: { identity: string }) => {
         try {
           const content = (await reader.readAll()).trim();
@@ -202,12 +209,12 @@ export default function MedlinkBrainScreen() {
         }
       });
       room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
-        if (track.kind === Track.Kind.Video && participant.identity !== room.localParticipant.identity) {
+        if (track.kind === Track.Kind.Video && participant.identity !== activeRoom.localParticipant.identity) {
           setAvatarVideoTrackRef({ participant, publication, source: publication.source });
         }
       });
       room.on(RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
-        if (track.kind === Track.Kind.Video && participant.identity !== room.localParticipant.identity) {
+        if (track.kind === Track.Kind.Video && participant.identity !== activeRoom.localParticipant.identity) {
           setAvatarVideoTrackRef(current =>
             current?.publication?.trackSid === publication.trackSid ? null : current
           );
