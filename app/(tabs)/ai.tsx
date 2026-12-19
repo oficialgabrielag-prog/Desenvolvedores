@@ -7,7 +7,6 @@ import {
   Image,
   Linking,
   KeyboardAvoidingView,
-  PermissionsAndroid,
   Platform,
   Pressable,
   ScrollView,
@@ -24,6 +23,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { ensurePermission } from '@/lib/permissions';
 
 type ChatMessage = {
   id: string;
@@ -94,11 +94,10 @@ export default function MedlinkBrainScreen() {
   }
 
   async function requestMicrophonePermission() {
-    if (Platform.OS !== 'android') return true;
-    const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO);
-    setPermissionSettings(result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN);
-    console.info('[MEDLINK Brain] permissão RECORD_AUDIO', { result });
-    return result === PermissionsAndroid.RESULTS.GRANTED;
+    const result = await ensurePermission('microfone');
+    setPermissionSettings(result === 'bloqueada');
+    console.info('[MEDLINK Brain] permissão do microfone', { result });
+    return result === 'concedida';
   }
 
   async function ensureSession(withVoice: boolean) {
@@ -297,10 +296,12 @@ export default function MedlinkBrainScreen() {
 
   async function openCamera() {
     try {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        setPermissionSettings(true);
-        setError('A permissão da câmara foi recusada. Active-a nas definições do Android para capturar uma imagem.');
+      const permission = await ensurePermission('camara');
+      setPermissionSettings(permission === 'bloqueada');
+      if (permission !== 'concedida') {
+        setError(permission === 'bloqueada'
+          ? 'A permissão da câmara está bloqueada. Abra as definições da aplicação e autorize a câmara.'
+          : 'Sem permissão da câmara. Toque em tentar novamente para voltar a pedir autorização.');
         return;
       }
       const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, quality: 0.75 });
@@ -332,7 +333,7 @@ export default function MedlinkBrainScreen() {
       responseTimeoutRef.current = setTimeout(() => {
         setAwaitingResponse(false);
         setDraft(text);
-        setError('A IA não respondeu. Tentar novamente');
+        setError('Sem resposta da IA. Verifique a ligação e tente novamente.');
         console.error('[MEDLINK Brain] timeout sem resposta', { topic: 'lk.chat' });
         responseTimeoutRef.current = null;
       }, 25000);
@@ -406,7 +407,7 @@ export default function MedlinkBrainScreen() {
           <Ionicons name="alert-circle-outline" size={18} color={theme.colors.danger} />
           <View style={{flex:1}}>
             <Text style={s.errorText}>{error}</Text>
-            {(error.includes('A IA não respondeu') || error.includes('não devolveu uma resposta')) && <Pressable onPress={()=>{setError('');void sendMessage();}} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Repetir envio</Text></Pressable>}
+            {(error.includes('Sem resposta da IA') || error.includes('não devolveu uma resposta')) && <Pressable onPress={()=>{setError('');void sendMessage();}} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Repetir envio</Text></Pressable>}
             {permissionSettings && <Pressable onPress={()=>void Linking.openSettings()} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Abrir permissões da aplicação</Text></Pressable>}
           </View>
         </View>
