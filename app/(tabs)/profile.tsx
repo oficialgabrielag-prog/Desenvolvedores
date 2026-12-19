@@ -14,8 +14,10 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function Profile() {
+  const insets = useSafeAreaInsets();
   const [name, setName] = useState('Utilizador MEDLINK');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -138,7 +140,7 @@ export default function Profile() {
   }
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.pageContent} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.page} contentContainerStyle={[s.pageContent,{paddingTop:insets.top+14}] } showsVerticalScrollIndicator={false}>
       <Text style={s.title}>O meu perfil</Text>
       {loading ? (
         <View style={s.loading}>
