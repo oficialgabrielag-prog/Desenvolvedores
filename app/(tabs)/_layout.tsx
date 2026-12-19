@@ -13,7 +13,7 @@ const tabIcon = (name: TabIconName) => ({ color, focused }: { color: ColorValue;
   </View>
 );
 
-const tabLabel = (label: string) => ({ color }: { focused: boolean; color: string }) => (
+const tabLabel = (label: string) => ({ color }: { focused: boolean; color: ColorValue }) => (
   <Text numberOfLines={1} allowFontScaling={false} style={{ color, fontSize: 11, fontWeight: '700', textAlign: 'center', includeFontPadding: false }}>{label}</Text>
 );
 
