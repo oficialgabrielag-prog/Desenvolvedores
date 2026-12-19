@@ -46,7 +46,11 @@ Deno.serve(async(req:Request)=>{
  const action=String(body.action??"");
  if(action==="resolve_profiles"){
   const ids=Array.isArray(body.user_ids)?body.user_ids.filter((v:unknown)=>typeof v==="string").slice(0,100):[];
-  return json({names:await displayNames(ids)});
+  const names=await displayNames(ids);
+  const {data:publicRows}=ids.length?await db.from("medlink_public_profiles").select("user_id,avatar_url").in("user_id",ids):{data:[]};
+  const avatars:Record<string,string>={};
+  for(const row of publicRows??[]){if(typeof row.avatar_url==="string"&&row.avatar_url.startsWith("https://"))avatars[row.user_id]=row.avatar_url;}
+  return json({names,avatars});
  }
  if(action==="search_people"){
   const term=String(body.query??"").trim().replace(/[,%()]/g," ").replace(/\s+/g," ").slice(0,80);
