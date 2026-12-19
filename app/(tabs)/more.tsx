@@ -51,7 +51,7 @@ export default function MoreScreen() {
     </Pressable> : null}
   </ScrollView>;
 }
-const s=StyleSheet.create({
+const s=StyleSheet.create({error:{fontSize:11,color:theme.colors.danger,marginTop:12},
  page:{flex:1,backgroundColor:theme.colors.background},content:{padding:16,paddingBottom:32},
  header:{flexDirection:'row',alignItems:'center',gap:13,marginBottom:18,paddingTop:8},
  title:{fontSize:23,fontWeight:'900',color:theme.colors.navy},subtitle:{fontSize:11,color:theme.colors.muted,marginTop:3},
