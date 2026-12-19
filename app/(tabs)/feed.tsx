@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import CrossPlatformRecommendations from '@/components/CrossPlatformRecommendations';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Post = { id: string; author_id: string; content: string; created_at: string };
@@ -16,6 +17,7 @@ export default function HealthFeed() {
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
   const [expanded, setExpanded] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
+  const [shareToKonecta, setShareToKonecta] = useState(false);
   const [commentDraft, setCommentDraft] = useState('');
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [userId, setUserId] = useState('');
@@ -55,10 +57,11 @@ export default function HealthFeed() {
     if (!supabase || !content || posting) return;
     if (content.length > 2000) return Alert.alert('Texto demasiado longo', 'O limite é de 2.000 caracteres.');
     setPosting(true);
-    const { error } = await supabase.from('health_feed_posts').insert({ author_id: userId, content });
+    const { error } = await supabase.from('health_feed_posts').insert({ author_id: userId, content, share_to_konecta: shareToKonecta });
     setPosting(false);
     if (error) return Alert.alert('Não foi possível publicar', 'Verifique a ligação e tente novamente.');
     setDraft('');
+    setShareToKonecta(false);
     await load();
   }
 
@@ -150,6 +153,13 @@ export default function HealthFeed() {
       </View>
       <View style={s.composer}>
         <TextInput value={draft} onChangeText={setDraft} multiline maxLength={2000} placeholder="O que gostaria de partilhar? (apenas texto)" placeholderTextColor="#91A0B1" style={s.input}/>
+        <Pressable onPress={() => setShareToKonecta(value => !value)} accessibilityRole="checkbox" accessibilityState={{ checked: shareToKonecta }} style={s.shareToggle}>
+          <Ionicons name={shareToKonecta ? 'checkbox' : 'square-outline'} size={20} color={theme.colors.blue}/>
+          <View style={{ flex: 1 }}>
+            <Text style={s.shareTitle}>Recomendar também na KONECTA</Text>
+            <Text style={s.shareHint}>Confirma que é informação geral, sem sintomas, diagnósticos, exames ou dados pessoais. Só será mostrada com esta autorização.</Text>
+          </View>
+        </Pressable>
         <View style={s.composerFooter}>
           <Text style={s.helper}>{draft.length}/2000 · Não inclua dados pessoais ou exames identificáveis.</Text>
           <Pressable disabled={!draft.trim() || posting} onPress={publish} style={[s.publish, (!draft.trim() || posting) && { opacity: 0.5 }]}>
@@ -158,6 +168,7 @@ export default function HealthFeed() {
           </Pressable>
         </View>
       </View>
+      <CrossPlatformRecommendations />
       {loading ? <View style={s.center}><ActivityIndicator size="large" color={theme.colors.blue}/><Text style={s.helper}>A carregar o feed…</Text></View> : (
         <ScrollView contentContainerStyle={s.list} showsVerticalScrollIndicator={false}>
           {posts.length === 0 ? <View style={s.empty}><Ionicons name="chatbubbles-outline" size={34} color={theme.colors.blue}/><Text style={s.emptyTitle}>Ainda não há publicações</Text><Text style={s.helper}>Seja a primeira pessoa a partilhar uma mensagem.</Text></View> : posts.map(post => {
@@ -206,6 +217,9 @@ const s=StyleSheet.create({
   composer:{backgroundColor:'white',borderWidth:1,borderColor:theme.colors.border,borderRadius:17,marginHorizontal:16,padding:12,marginBottom:12},
   input:{minHeight:64,maxHeight:130,textAlignVertical:'top',fontSize:13,color:theme.colors.text},
   composerFooter:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8},
+  shareToggle:{flexDirection:'row',alignItems:'flex-start',gap:9,paddingVertical:9},
+  shareTitle:{fontSize:11,fontWeight:'900',color:theme.colors.navy},
+  shareHint:{fontSize:9,color:theme.colors.muted,lineHeight:14,marginTop:3},
   helper:{fontSize:10,color:theme.colors.muted,flex:1,lineHeight:15},
   publish:{backgroundColor:theme.colors.blue,borderRadius:11,paddingHorizontal:13,paddingVertical:10,flexDirection:'row',alignItems:'center',gap:6},
   publishText:{color:'white',fontWeight:'800',fontSize:11},
