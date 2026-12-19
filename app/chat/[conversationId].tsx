@@ -4,10 +4,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Message = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string };
 
-export default function PrivatePatientChat() {
+export default function PrivatePatientChat(
+  const insets = useSafeAreaInsets();) {
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
   const [userId, setUserId] = useState('');
   const [recipientName, setRecipientName] = useState('MEDLINK');
@@ -64,7 +66,7 @@ export default function PrivatePatientChat() {
 
   return (
     <KeyboardAvoidingView style={s.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={s.header}>
+      <View style={[s.header,{paddingTop:insets.top+9}]}>
         <Pressable onPress={() => router.back()} style={s.back}><Ionicons name="arrow-back" size={22} color={theme.colors.navy}/></Pressable>
         <View style={s.avatar}><Ionicons name="person" size={19} color={theme.colors.blue}/></View>
         <View style={{flex:1}}><Text style={s.name}>{recipientName}</Text><Text style={s.status}>Chat privado · MEDLINK</Text></View>
@@ -89,10 +91,10 @@ const s=StyleSheet.create({
  name:{fontSize:13,fontWeight:'900',color:theme.colors.navy},status:{fontSize:9,color:theme.colors.muted,marginTop:3},
  call:{width:39,height:39,borderRadius:13,backgroundColor:'#EFF6FD',alignItems:'center',justifyContent:'center'},
  messages:{flex:1},messageList:{padding:15,gap:9,flexGrow:1,justifyContent:'flex-end'},
- bubble:{maxWidth:'84%',borderRadius:16,paddingHorizontal:13,paddingVertical:10},
+ bubble:{maxWidth:'80%',flexShrink:1,borderRadius:16,paddingHorizontal:13,paddingVertical:10},
  mine:{alignSelf:'flex-end',backgroundColor:theme.colors.blue,borderBottomRightRadius:5},
  theirs:{alignSelf:'flex-start',backgroundColor:'white',borderWidth:1,borderColor:theme.colors.border,borderBottomLeftRadius:5},
- messageText:{fontSize:13,lineHeight:19},mineText:{color:'white'},theirText:{color:theme.colors.text},
+ messageText:{fontSize:13,lineHeight:19,flexShrink:1},mineText:{color:'white'},theirText:{color:theme.colors.text},
  time:{fontSize:8,marginTop:5,alignSelf:'flex-end'},mineTime:{color:'#DCEBFA'},theirTime:{color:theme.colors.muted},
  empty:{alignSelf:'center',marginTop:30,color:theme.colors.muted,fontSize:12},
  composer:{minHeight:62,paddingHorizontal:12,paddingVertical:8,backgroundColor:'white',borderTopWidth:1,borderTopColor:theme.colors.border,flexDirection:'row',alignItems:'center',gap:9},
