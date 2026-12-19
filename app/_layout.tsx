@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { registerGlobals } from '@livekit/react-native';
-import { Stack, router, useRootNavigationState } from 'expo-router';
+import { Stack, router, usePathname, useRootNavigationState } from 'expo-router';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
@@ -49,6 +50,23 @@ function getNotificationRoute(data: Record<string, unknown> | undefined): string
 
 export default function RootLayout() {
   const navigationState = useRootNavigationState();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    console.info('[MEDLINK navigation] route changed', { pathname });
+  }, [pathname]);
+
+  useEffect(() => {
+    const errorUtils = (globalThis as any).ErrorUtils;
+    if (!errorUtils?.getGlobalHandler || !errorUtils?.setGlobalHandler) return;
+    const previous = errorUtils.getGlobalHandler();
+    const handler = (error: Error, isFatal?: boolean) => {
+      console.error('[MEDLINK JS fatal error]', { message: error?.message, stack: error?.stack, isFatal: !!isFatal });
+      previous?.(error, isFatal);
+    };
+    errorUtils.setGlobalHandler(handler);
+    return () => errorUtils.setGlobalHandler(previous);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -108,9 +126,9 @@ export default function RootLayout() {
   }, [navigationState?.key]);
 
   return (
-    <>
+    <SafeAreaProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }} />
-    </>
+    </SafeAreaProvider>
   );
 }
