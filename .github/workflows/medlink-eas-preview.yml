@@ -53,6 +53,29 @@ jobs:
             npm install --include=dev --no-audit --no-fund
           fi
 
+      - name: Inspect baseline APK permissions before correction
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          CI: "1"
+        run: |
+          set -e
+          npx eas-cli@latest build:download --build-id 97fcd2e7-8c53-4da2-998c-501f59ce179b --non-interactive
+          APK="$(find . -type f -name '*.apk' -not -path './node_modules/*' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "Baseline APK was not downloaded; cannot produce the before-permissions report."
+            exit 1
+          fi
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          AAPT2="$(find "$SDK_ROOT/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
+          if [ -z "$AAPT2" ]; then
+            echo "aapt2 was not found in the Android SDK."
+            exit 1
+          fi
+          echo "===== AAPT2 PERMISSIONS — BEFORE CORRECTION ====="
+          "$AAPT2" dump permissions "$APK" | tee /tmp/medlink-permissions-before.txt
+          cp "$APK" /tmp/medlink-before.apk
+          rm -f "$APK"
+
       - name: Regenerate valid MEDLINK Android icon
         run: |
           python3 - <<'PY'
@@ -96,6 +119,38 @@ jobs:
           CI: "1"
         run: npx expo prebuild --platform android --no-install
 
+      - name: Audit generated AndroidManifest.xml permissions
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          if not path.exists():
+              raise SystemExit("Generated AndroidManifest.xml was not found.")
+          root = ET.parse(path).getroot()
+          android_name = "{http://schemas.android.com/apk/res/android}name"
+          tools_node = "{http://schemas.android.com/tools}node"
+          required = {
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.CAMERA",
+              "android.permission.POST_NOTIFICATIONS",
+          }
+          found = {}
+          for node in root.findall("uses-permission") + root.findall("uses-permission-sdk-23"):
+              name = node.attrib.get(android_name)
+              if name:
+                  found[name] = node.attrib.get(tools_node, "normal")
+                  if name in required:
+                      print(f"MANIFEST: {name} tools:node={found[name]}")
+          missing = sorted(required - set(found))
+          removed = sorted(name for name in required if found.get(name) == "remove")
+          if missing or removed:
+              raise SystemExit(f"Invalid generated manifest. Missing={missing}; removed={removed}")
+          print("All required Android permissions are present as normal manifest declarations.")
+          PY
+
       - name: Link or create EAS project under konectaonline
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -118,6 +173,45 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           CI: "1"
-        run: npx eas-cli@latest build --platform android --profile preview --non-interactive
+        run: |
+          set -o pipefail
+          npx eas-cli@latest build --platform android --profile preview --non-interactive 2>&1 | tee /tmp/medlink-eas-build.log
+          BUILD_ID="$(python3 - <<'PY'
+          import re
+          from pathlib import Path
+          text = Path("/tmp/medlink-eas-build.log").read_text()
+          ids = re.findall(r"/builds/([0-9a-f-]{36})", text)
+          if not ids:
+              raise SystemExit("Could not identify the completed EAS build ID.")
+          print(ids[-1])
+          PY
+          )"
+          echo "Completed EAS build: $BUILD_ID"
+          npx eas-cli@latest build:download --build-id "$BUILD_ID" --non-interactive
+          APK="$(find . -type f -name '*.apk' -not -path './node_modules/*' -printf '%T@ %p\\n' | sort -nr | head -n 1 | cut -d' ' -f2-)"
+          if [ -z "$APK" ]; then
+            echo "The final APK could not be downloaded."
+            exit 1
+          fi
+          cp "$APK" medlink-preview.apk
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          AAPT2="$(find "$SDK_ROOT/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
+          echo "===== AAPT2 PERMISSIONS — AFTER CORRECTION ====="
+          "$AAPT2" dump permissions medlink-preview.apk | tee /tmp/medlink-permissions-after.txt
+          for permission in RECORD_AUDIO MODIFY_AUDIO_SETTINGS CAMERA POST_NOTIFICATIONS; do
+            grep -q "android.permission.$permission" /tmp/medlink-permissions-after.txt || {
+              echo "Required permission missing from final APK: $permission"
+              exit 1
+            }
+          done
+          echo "MEDLINK_APK_PATH=medlink-preview.apk" >> "$GITHUB_ENV"
+
+      - name: Upload verified MEDLINK APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: medlink-preview-apk
+          path: medlink-preview.apk
+          if-no-files-found: error
+          retention-days: 7
 
 # Rebuild MEDLINK 1.0.2 after audit fixes: microphone manifest, internal navigation, profile scrolling and admin authentication.
