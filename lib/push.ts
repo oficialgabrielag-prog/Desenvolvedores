@@ -2,7 +2,6 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
-import { ensurePermission } from '@/lib/permissions';
 
 export async function registerPushDevice(userId: string) {
   const client = supabase;
@@ -32,9 +31,9 @@ export async function registerPushDevice(userId: string) {
       preferences.feed_updates;
     if (!enabled) return;
 
-    const permission = await ensurePermission('notificacoes');
-    if (permission !== 'concedida') {
-      console.info('[MEDLINK push] permissão não concedida', permission);
+    const permission = await Notifications.getPermissionsAsync();
+    if (!permission.granted && permission.status !== 'granted') {
+      console.info('[MEDLINK push] permissão ainda não concedida; aguarda autorização do utilizador.');
       return;
     }
 
