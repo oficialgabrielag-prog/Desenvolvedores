@@ -445,57 +445,6 @@ export default function MedlinkBrainScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
     >
-      <View style={s.header}>
-        <Animated.View style={[s.heroAvatarFrame, { transform: [{ scale: avatarPulse }] }, agentSpeaking && s.heroAvatarSpeaking]}>
-          <Image source={{ uri: 'https://eurzkmedgpulncxemqil.supabase.co/storage/v1/object/public/medlink-assistant/file_0000000033c88246ab465b5a7b8aafed.png' }} style={s.heroAvatar} resizeMode="cover" accessibilityLabel="Retrato da assistente virtual MEDLINK" />
-          <View style={s.avatarOnlineDot} />
-        </Animated.View>
-        <View style={s.headerText}>
-          <Text style={s.eyebrow}>ASSISTENTE DIGITAL DE SAÚDE</Text>
-          <Text style={s.title}>MEDLINK Brain</Text>
-        <Text style={s.assistantIdentity}>Assistente virtual · IA da MEDLINK</Text>
-          <View style={s.statusRow}>
-            <View style={[s.dot, connected ? s.online : s.offline]} />
-            <Text style={s.status}>{connecting ? 'A ligar ao MEDLINK Brain…' : connected ? (agentSpeaking ? 'Assistente está a falar…' : agentConnected ? (microphoneEnabled ? 'Brain ligado · voz e texto' : 'Brain ligado · texto') : 'Sala ligada · a aguardar Brain') : 'Aguardando ligação segura'}</Text>
-          </View>
-        </View>
-        <Pressable onPress={() => router.push('/(auth)/language')} style={s.languageButton} accessibilityRole="button" accessibilityLabel="Escolher idioma da IA">
-          <Ionicons name="language-outline" size={25} color={theme.colors.blue} />
-        </Pressable>
-      </View>
-
-      <Pressable onPress={() => void captureHealthImage()} style={s.cameraAction} accessibilityRole="button">
-        <Ionicons name="camera-outline" size={24} color={theme.colors.blue} />
-        <View style={{flex:1}}>
-          <Text style={s.cameraTitle}>Câmara e pré-visualização</Text>
-          <Text style={s.cameraSub}>Capture uma imagem com consentimento. A análise automática ainda não está ligada.</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color="#91A0B1" />
-      </Pressable>
-      {capturedImage && <View style={s.previewCard}>
-        <Image source={{uri:capturedImage}} style={s.previewImage} resizeMode="contain" />
-        <Text style={s.previewTitle}>Pré-visualização da imagem</Text>
-        <Text style={s.previewSub}>A análise automática ainda não está ligada a um motor visual clínico. Não use esta imagem para diagnóstico.</Text>
-        <Pressable onPress={()=>setCapturedImage(null)} style={s.removeImage}><Ionicons name="trash-outline" size={17} color={theme.colors.danger}/><Text style={s.removeImageText}>Remover imagem</Text></Pressable>
-      </View>}
-      <View style={s.notice}>
-        <Ionicons name="shield-checkmark-outline" size={19} color="#93610A" />
-        <Text style={s.noticeText}>
-          Informação geral de saúde. Não substitui um profissional, não diagnostica nem prescreve. Em emergência, procure assistência presencial imediata.
-        </Text>
-      </View>
-
-      {!!error && (
-        <View style={s.errorBox}>
-          <Ionicons name="alert-circle-outline" size={18} color={theme.colors.danger} />
-          <View style={{flex:1}}>
-            <Text style={s.errorText}>{error}</Text>
-            {(error.includes('Sem resposta da IA') || error.includes('não devolveu uma resposta')) && <Pressable onPress={()=>{setError('');void sendMessage();}} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Repetir envio</Text></Pressable>}
-            {permissionSettings && <Pressable onPress={()=>void Linking.openSettings()} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Abrir permissões da aplicação</Text></Pressable>}
-          </View>
-        </View>
-      )}
-
       <View style={s.avatarStage}>
         <Animated.View style={[s.fullAvatarMotion, {
           transform: [
@@ -509,13 +458,67 @@ export default function MedlinkBrainScreen() {
           {avatarVideoTrackRef ? (
             <VideoTrack trackRef={avatarVideoTrackRef} style={s.fullAvatar} />
           ) : (
-            <Image source={{ uri: 'https://eurzkmedgpulncxemqil.supabase.co/storage/v1/object/public/medlink-assistant/file_0000000033c88246ab465b5a7b8aafed.png' }} style={s.fullAvatar} resizeMode="contain" accessibilityLabel="Retrato da assistente virtual MEDLINK" />
+            <Image
+              source={{ uri: 'https://eurzkmedgpulncxemqil.supabase.co/storage/v1/object/public/medlink-assistant/file_0000000033c88246ab465b5a7b8aafed.png' }}
+              style={s.fullAvatar}
+              resizeMode="contain"
+              accessibilityLabel="Retrato da assistente virtual MEDLINK"
+            />
           )}
         </Animated.View>
+
+        <View style={[s.headerOverlay, { top: Math.max(insets.top, 8) + 8 }]}>
+          <View style={s.headerText}>
+            <Text style={s.eyebrow}>ASSISTENTE DIGITAL DE SAÚDE</Text>
+            <Text style={s.title}>MEDLINK Brain</Text>
+            <View style={s.statusRow}>
+              <View style={[s.dot, connected ? s.online : s.offline]} />
+              <Text style={s.status}>
+                {connecting ? 'A ligar ao MEDLINK Brain…' : connected ? (agentSpeaking ? 'Assistente está a falar…' : agentConnected ? (microphoneEnabled ? 'Brain ligado · voz e texto' : 'Brain ligado · texto') : 'Sala ligada · a aguardar Brain') : 'Pronta para conversar'}
+              </Text>
+            </View>
+          </View>
+          <Pressable onPress={() => void captureHealthImage()} style={s.headerAction} accessibilityRole="button" accessibilityLabel="Abrir câmara">
+            <Ionicons name="camera-outline" size={22} color={theme.colors.blue} />
+          </Pressable>
+          <Pressable onPress={() => router.push('/(auth)/language')} style={s.headerAction} accessibilityRole="button" accessibilityLabel="Escolher idioma da IA">
+            <Ionicons name="language-outline" size={22} color={theme.colors.blue} />
+          </Pressable>
+        </View>
+
+        {!!error && (
+          <View style={[s.errorBox, s.overlayError]}>
+            <Ionicons name="alert-circle-outline" size={18} color={theme.colors.danger} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.errorText}>{error}</Text>
+              {(error.includes('Sem resposta da IA') || error.includes('não devolveu uma resposta')) && (
+                <Pressable onPress={() => { setError(''); void sendMessage(); }} style={{ paddingTop: 7 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '900', color: theme.colors.blue }}>Repetir envio</Text>
+                </Pressable>
+              )}
+              {permissionSettings && (
+                <Pressable onPress={() => void Linking.openSettings()} style={{ paddingTop: 7 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '900', color: theme.colors.blue }}>Abrir permissões da aplicação</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        )}
+
+        {capturedImage && (
+          <View style={s.previewOverlay}>
+            <Image source={{ uri: capturedImage }} style={s.previewImageSmall} resizeMode="cover" />
+            <Pressable onPress={() => setCapturedImage(null)} style={s.previewRemove}>
+              <Ionicons name="close-circle" size={21} color={theme.colors.danger} />
+            </Pressable>
+          </View>
+        )}
+
         <View style={s.avatarStatusPill}>
           <View style={[s.dot, connected ? s.online : s.offline]} />
           <Text style={s.avatarStatusText}>{agentSpeaking ? 'A falar' : connected ? 'Disponível para conversar' : 'Pronta para conversar'}</Text>
         </View>
+
         <View style={s.subtitlePanel}>
           <Text style={s.subtitleName}>MEDLINK · ASSISTENTE VIRTUAL</Text>
           <Text style={s.subtitleText} numberOfLines={5}>
@@ -523,6 +526,7 @@ export default function MedlinkBrainScreen() {
           </Text>
         </View>
       </View>
+
       <View style={s.controls}>
         <View style={s.composer}>
           <TextInput
@@ -556,16 +560,25 @@ export default function MedlinkBrainScreen() {
             {sending ? <ActivityIndicator color="white" size="small" /> : <Ionicons name="arrow-up" size={26} color="white" />}
           </Pressable>
         </View>
-        <Text style={s.hint}>{awaitingResponse ? 'MEDLINK Brain está a escrever…' : connected && !agentConnected ? 'A aguardar que o assistente entre na sala segura…' : connected ? 'MEDLINK Brain disponível. Pode enviar texto ou activar a voz.' : 'Pode escrever e enviar sem iniciar uma chamada.'}</Text>
+        <Text style={s.hint}>
+          {awaitingResponse ? 'MEDLINK Brain está a escrever…' : connected && !agentConnected ? 'A aguardar que o assistente entre na sala segura…' : connected ? 'MEDLINK Brain disponível. Pode enviar texto ou activar a voz.' : 'Pode escrever e enviar sem iniciar uma chamada.'}
+        </Text>
       </View>
-      <Text style={s.footer}>As mensagens desta sessão não são guardadas nesta interface. Evite partilhar dados pessoais identificáveis.</Text>
+      <Text style={[s.footer, { paddingBottom: Math.max(insets.bottom, 7) }]}>
+        Informação geral de saúde. Em emergência, procure assistência presencial.
+      </Text>
     </KeyboardAvoidingView>
   );
 }
 
 const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F6F9FC', paddingHorizontal: 15, paddingTop: 12 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 13, paddingVertical: 5 },
+  page: { flex: 1, backgroundColor: '#F6F9FC', paddingHorizontal: 0, paddingTop: 0 },
+  headerOverlay: { position: 'absolute', left: 12, right: 12, zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 18, padding: 10, borderWidth: 1, borderColor: '#DCE8F3' },
+  headerAction: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center' },
+  overlayError: { position: 'absolute', top: 82, left: 12, right: 12, zIndex: 9 },
+  previewOverlay: { position: 'absolute', top: 86, right: 12, width: 82, height: 92, zIndex: 8, backgroundColor: 'white', borderRadius: 12, padding: 4, elevation: 4 },
+  previewImageSmall: { width: '100%', height: '100%', borderRadius: 9 },
+  previewRemove: { position: 'absolute', top: -7, right: -7, backgroundColor: 'white', borderRadius: 12 },
   heroAvatarFrame: { width: 62, height: 62, borderRadius: 21, overflow: 'visible', borderWidth: 2, borderColor: '#D5E9F8', backgroundColor: '#EAF3FB' },
   heroAvatarSpeaking: { borderColor: '#159B65' },
   heroAvatar: { width: '100%', height: '100%', borderRadius: 19 },
@@ -593,15 +606,15 @@ const s = StyleSheet.create({
   noticeText: { flex: 1, fontSize: 11, lineHeight: 17, color: '#52677D' },
   errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FFF3F2', borderWidth: 1, borderColor: '#F4D8D5', borderRadius: 12, padding: 11, marginBottom: 10 },
   errorText: { flex: 1, fontSize: 11, lineHeight: 16, color: theme.colors.danger },
-  avatarStage: { flex: 1, minHeight: 280, backgroundColor: '#EAF3FB', borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#DCE8F3', marginBottom: 8 },
-  fullAvatarMotion: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  avatarStage: { flex: 1, minHeight: 280, backgroundColor: '#EAF3FB', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 0, marginBottom: 0 },
+  fullAvatarMotion: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   fullAvatar: { width: '100%', height: '100%' },
-  avatarStatusPill: { position: 'absolute', top: 12, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 20, paddingHorizontal: 13, paddingVertical: 8 },
+  avatarStatusPill: { position: 'absolute', top: 86, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 20, paddingHorizontal: 13, paddingVertical: 8 },
   avatarStatusText: { color: '#29435B', fontSize: 11, fontWeight: '800' },
   subtitlePanel: { position: 'absolute', left: 12, right: 12, bottom: 12, backgroundColor: 'rgba(10,31,51,0.88)', borderRadius: 16, paddingHorizontal: 15, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
   subtitleName: { color: '#A9D6FA', fontSize: 9, fontWeight: '900', letterSpacing: 0.8, marginBottom: 5 },
   subtitleText: { color: 'white', fontSize: 14, lineHeight: 21, fontWeight: '600' },
-  controls: { gap: 7, paddingTop: 9 },
+  controls: { gap: 7, paddingTop: 9, paddingHorizontal: 12, backgroundColor: '#F6F9FC' },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, backgroundColor: 'white', borderWidth: 1, borderColor: '#DCE5EE', borderRadius: 20, padding: 7, shadowColor: '#163B5C', shadowOpacity: 0.035, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   input: { flex: 1, minHeight: 52, maxHeight: 112, color: '#26384B', fontSize: 14, paddingHorizontal: 9, paddingVertical: 11, textAlignVertical: 'center' },
   callIconButton: { width: 52, height: 52, borderRadius: 16, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D7E6F3' },
@@ -609,5 +622,5 @@ const s = StyleSheet.create({
   sendButton: { width: 52, height: 52, borderRadius: 16, backgroundColor: theme.colors.blue, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.48 },
   hint: { textAlign: 'center', fontSize: 10, lineHeight: 15, color: '#78899B' },
-  footer: { textAlign: 'center', fontSize: 9, lineHeight: 14, color: '#8291A2', paddingVertical: 7 },
+  footer: { textAlign: 'center', fontSize: 9, lineHeight: 14, color: '#8291A2', paddingTop: 5, paddingHorizontal: 10 },
 });
