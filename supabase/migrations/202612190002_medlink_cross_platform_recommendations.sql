@@ -2,6 +2,10 @@
 ALTER TABLE public.health_feed_posts
   ADD COLUMN IF NOT EXISTS share_to_konecta boolean NOT NULL DEFAULT false;
 
+CREATE INDEX IF NOT EXISTS idx_health_feed_posts_share_to_konecta_created
+  ON public.health_feed_posts (created_at DESC)
+  WHERE share_to_konecta = true AND moderation_status = 'visible';
+
 CREATE OR REPLACE FUNCTION public.medlink_cross_recommendations(p_limit integer DEFAULT 8)
 RETURNS TABLE (
   post_id uuid,
