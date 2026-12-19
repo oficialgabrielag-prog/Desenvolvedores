@@ -1,9 +1,11 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { theme } from '@/constants/theme';
-import { View } from 'react-native';
+import { View, type ColorValue } from 'react-native';
+import type { ComponentProps } from 'react';
 
-const tabIcon = (name: React.ComponentProps<typeof Ionicons>['name']) => ({ color, focused }: { color: string; focused: boolean }) => (
+type TabIconName = ComponentProps<typeof Ionicons>['name'];
+const tabIcon = (name: TabIconName) => ({ color, focused }: { color: ColorValue; focused: boolean; size: number }) => (
   <View style={{ alignItems: 'center', justifyContent: 'center', minWidth: 26 }}>
     <Ionicons name={name} color={String(color)} size={23} />
     <View style={{ height: 3, width: 20, borderRadius: 2, marginTop: 2, backgroundColor: focused ? theme.colors.blue : 'transparent' }} />
