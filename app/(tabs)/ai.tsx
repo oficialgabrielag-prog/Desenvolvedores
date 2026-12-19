@@ -47,6 +47,7 @@ export default function MedlinkBrainScreen() {
   const [agentSpeaking, setAgentSpeaking] = useState(false);
   const avatarPulse = useRef(new Animated.Value(1)).current;
   const avatarDrift = useRef(new Animated.Value(0)).current;
+  const avatarJump = useRef(new Animated.Value(0)).current;
   const [connecting, setConnecting] = useState(false);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
   const [draft, setDraft] = useState('');
@@ -382,6 +383,17 @@ export default function MedlinkBrainScreen() {
   }, [avatarDrift]);
 
   useEffect(() => {
+    const jumps = Animated.loop(Animated.sequence([
+      Animated.delay(4200),
+      Animated.timing(avatarJump, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(avatarJump, { toValue: 0, duration: 420, easing: Easing.bounce, useNativeDriver: true }),
+      Animated.delay(5200),
+    ]));
+    jumps.start();
+    return () => jumps.stop();
+  }, [avatarJump]);
+
+  useEffect(() => {
     avatarPulse.stopAnimation();
     if (!agentSpeaking) {
       Animated.timing(avatarPulse, { toValue: 1, duration: 220, useNativeDriver: true }).start();
@@ -456,7 +468,7 @@ export default function MedlinkBrainScreen() {
         <Animated.View style={[s.fullAvatarMotion, {
           transform: [
             { translateX: avatarDrift.interpolate({ inputRange: [-1, 1], outputRange: [-13, 13] }) },
-            { translateY: avatarDrift.interpolate({ inputRange: [-1, 1], outputRange: [5, -9] }) },
+            { translateY: Animated.add(avatarDrift.interpolate({ inputRange: [-1, 1], outputRange: [5, -9] }), avatarJump.interpolate({ inputRange: [0, 1], outputRange: [0, -42] })) },
             { rotate: avatarDrift.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-1.8deg', '0deg', '1.8deg'] }) },
             { scale: avatarPulse },
           ],
