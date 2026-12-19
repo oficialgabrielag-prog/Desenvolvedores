@@ -3,8 +3,6 @@ import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ActivityIndicator,
-  Animated,
-  Easing,
   Alert,
   Image,
   Linking,
@@ -21,7 +19,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { AudioSession, VideoTrack } from '@livekit/react-native';
+import { AudioSession } from '@livekit/react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ParticipantKind, Room, RoomEvent, Track } from 'livekit-client';
 import { supabase } from '@/lib/supabase';
@@ -53,10 +51,6 @@ export default function MedlinkBrainScreen() {
   const [agentConnected, setAgentConnected] = useState(false);
   const [agentSpeaking, setAgentSpeaking] = useState(false);
   const [avatarVideoTrackRef, setAvatarVideoTrackRef] = useState<AvatarVideoTrackRef>(null);
-  const avatarPulse = useRef(new Animated.Value(1)).current;
-  const avatarDrift = useRef(new Animated.Value(0)).current;
-  const avatarJump = useRef(new Animated.Value(0)).current;
-  const avatarTurn = useRef(new Animated.Value(0)).current;
   const lastAssistantMessageId = useRef('welcome');
   const [connecting, setConnecting] = useState(false);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
@@ -443,7 +437,6 @@ export default function MedlinkBrainScreen() {
   useEffect(() => {
     return () => {
       const room = roomRef.current;
-      avatarPulse.stopAnimation();
       roomRef.current = null;
       setAgentConnected(false);
       voiceAllowedRef.current = false;
@@ -453,53 +446,6 @@ export default function MedlinkBrainScreen() {
     };
   }, [avatarPulse]);
 
-  useEffect(() => {
-    avatarDrift.setValue(0);
-    const movement = Animated.loop(Animated.sequence([
-      Animated.timing(avatarDrift, { toValue: 1, duration: 2400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      Animated.timing(avatarDrift, { toValue: -1, duration: 2800, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      Animated.timing(avatarDrift, { toValue: 0, duration: 1800, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-    ]));
-    movement.start();
-    return () => movement.stop();
-  }, [avatarDrift]);
-
-  useEffect(() => {
-    const jumps = Animated.loop(Animated.sequence([
-      Animated.delay(4200),
-      Animated.timing(avatarJump, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      Animated.timing(avatarJump, { toValue: 0, duration: 420, easing: Easing.bounce, useNativeDriver: true }),
-      Animated.delay(5200),
-    ]));
-    jumps.start();
-    return () => jumps.stop();
-  }, [avatarJump]);
-
-  useEffect(() => {
-    const latestAssistant = [...messages].reverse().find(message => message.role === 'assistant');
-    if (!latestAssistant || latestAssistant.id === lastAssistantMessageId.current) return;
-    lastAssistantMessageId.current = latestAssistant.id;
-    avatarTurn.stopAnimation();
-    avatarTurn.setValue(0);
-    Animated.sequence([
-      Animated.timing(avatarTurn, { toValue: 1, duration: 1050, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
-      Animated.timing(avatarTurn, { toValue: 0, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-    ]).start();
-  }, [messages, avatarTurn]);
-
-  useEffect(() => {
-    avatarPulse.stopAnimation();
-    if (!agentSpeaking) {
-      Animated.timing(avatarPulse, { toValue: 1, duration: 220, useNativeDriver: true }).start();
-      return;
-    }
-    const pulse = Animated.loop(Animated.sequence([
-      Animated.timing(avatarPulse, { toValue: 1.055, duration: 420, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      Animated.timing(avatarPulse, { toValue: 1, duration: 420, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-    ]));
-    pulse.start();
-    return () => pulse.stop();
-  }, [agentSpeaking, avatarPulse]);
 
   return (
     <KeyboardAvoidingView
@@ -507,28 +453,7 @@ export default function MedlinkBrainScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
     >
-      <View style={s.avatarStage}>
-        <Animated.View style={[s.fullAvatarMotion, {
-          transform: [
-            { translateX: avatarDrift.interpolate({ inputRange: [-1, 1], outputRange: [-13, 13] }) },
-            { translateY: Animated.add(avatarDrift.interpolate({ inputRange: [-1, 1], outputRange: [5, -9] }), avatarJump.interpolate({ inputRange: [0, 1], outputRange: [0, -42] })) },
-            { rotate: avatarDrift.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-1.8deg', '0deg', '1.8deg'] }) },
-            { rotateY: avatarTurn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) },
-            { scale: avatarPulse },
-          ],
-        }]}>
-          {avatarVideoTrackRef ? (
-            <VideoTrack trackRef={avatarVideoTrackRef} style={s.fullAvatar} />
-          ) : (
-            <Image
-              source={{ uri: 'https://eurzkmedgpulncxemqil.supabase.co/storage/v1/object/public/medlink-assistant/file_0000000033c88246ab465b5a7b8aafed.png' }}
-              style={s.fullAvatar}
-              resizeMode="contain"
-              accessibilityLabel="Retrato da assistente virtual MEDLINK"
-            />
-          )}
-        </Animated.View>
-
+      <View style={s.chatArea}>
         <View style={[s.headerOverlay, { top: Math.max(insets.top, 8) + 8 }]}>
           <View style={s.headerText}>
             <Text style={s.eyebrow}>ASSISTENTE DIGITAL DE SAÚDE</Text>
@@ -548,8 +473,45 @@ export default function MedlinkBrainScreen() {
           </Pressable>
         </View>
 
+        <ScrollView
+          ref={scrollRef}
+          style={s.messagesList}
+          contentContainerStyle={s.messagesContent}
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+        >
+          {messages.map(message => (
+            <View
+              key={message.id}
+              style={[
+                s.messageRow,
+                message.role === 'user' ? s.userMessageRow : s.assistantMessageRow,
+              ]}
+            >
+              <View style={[
+                s.messageBubble,
+                message.role === 'user' ? s.userMessageBubble : message.role === 'system' ? s.systemMessageBubble : s.assistantMessageBubble,
+              ]}>
+                <Text style={[
+                  s.messageText,
+                  message.role === 'user' ? s.userMessageText : s.assistantMessageText,
+                  message.role === 'system' && s.systemMessageText,
+                ]}>{message.text}</Text>
+              </View>
+            </View>
+          ))}
+          {awaitingResponse && (
+            <View style={[s.messageRow, s.assistantMessageRow]}>
+              <View style={[s.messageBubble, s.assistantMessageBubble, s.typingBubble]}>
+                <ActivityIndicator size="small" color={theme.colors.blue} />
+                <Text style={s.typingText}>A preparar resposta…</Text>
+              </View>
+            </View>
+          )}
+        </ScrollView>
+
         {!!error && (
-          <View style={[s.errorBox, s.overlayError]}>
+          <View style={[s.errorBox, s.inlineError]}>
             <Ionicons name="alert-circle-outline" size={18} color={theme.colors.danger} />
             <View style={{ flex: 1 }}>
               <Text style={s.errorText}>{error}</Text>
@@ -575,18 +537,6 @@ export default function MedlinkBrainScreen() {
             </Pressable>
           </View>
         )}
-
-        <View style={s.avatarStatusPill}>
-          <View style={[s.dot, connected ? s.online : s.offline]} />
-          <Text style={s.avatarStatusText}>{agentSpeaking ? 'A falar' : connected ? 'Disponível para conversar' : 'Pronta para conversar'}</Text>
-        </View>
-
-        <View style={s.subtitlePanel}>
-          <Text style={s.subtitleName}>MEDLINK · ASSISTENTE VIRTUAL</Text>
-          <Text style={s.subtitleText} numberOfLines={5}>
-            {([...messages].reverse().find(message => message.role === 'assistant')?.text) || 'Olá! Sou a assistente virtual da MEDLINK. Estou aqui para ajudar.'}
-          </Text>
-        </View>
       </View>
 
       <View style={s.controls}>
@@ -653,17 +603,29 @@ export default function MedlinkBrainScreen() {
 
 const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#F6F9FC', paddingHorizontal: 0, paddingTop: 0 },
-  headerOverlay: { position: 'absolute', left: 12, right: 12, zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 18, padding: 10, borderWidth: 1, borderColor: '#DCE8F3' },
+  chatArea: { flex: 1, minHeight: 0, backgroundColor: '#F6F9FC', paddingTop: 82 },
+  headerOverlay: { position: 'absolute', top: 8, left: 12, right: 12, zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.97)', borderRadius: 18, padding: 10, borderWidth: 1, borderColor: '#DCE8F3' },
+  messagesList: { flex: 1, minHeight: 0 },
+  messagesContent: { paddingHorizontal: 13, paddingTop: 8, paddingBottom: 16, gap: 10 },
+  messageRow: { width: '100%', flexDirection: 'row' },
+  userMessageRow: { justifyContent: 'flex-end' },
+  assistantMessageRow: { justifyContent: 'flex-start' },
+  messageBubble: { maxWidth: '88%', borderRadius: 17, paddingHorizontal: 13, paddingVertical: 10 },
+  userMessageBubble: { backgroundColor: theme.colors.blue, borderBottomRightRadius: 5 },
+  assistantMessageBubble: { backgroundColor: 'white', borderWidth: 1, borderColor: '#DCE8F3', borderBottomLeftRadius: 5 },
+  systemMessageBubble: { backgroundColor: '#EAF3FB', borderWidth: 1, borderColor: '#D6E6F4', maxWidth: '100%' },
+  messageText: { fontSize: 13, lineHeight: 19 },
+  userMessageText: { color: 'white' },
+  assistantMessageText: { color: '#26384B' },
+  systemMessageText: { color: '#52677D', fontSize: 11, lineHeight: 17 },
+  typingBubble: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  typingText: { color: '#687B91', fontSize: 11 },
+  inlineError: { marginHorizontal: 12, marginBottom: 5 },
   headerAction: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center' },
   overlayError: { position: 'absolute', top: 82, left: 12, right: 12, zIndex: 9 },
   previewOverlay: { position: 'absolute', top: 86, right: 12, width: 82, height: 92, zIndex: 8, backgroundColor: 'white', borderRadius: 12, padding: 4, elevation: 4 },
   previewImageSmall: { width: '100%', height: '100%', borderRadius: 9 },
   previewRemove: { position: 'absolute', top: -7, right: -7, backgroundColor: 'white', borderRadius: 12 },
-  heroAvatarFrame: { width: 62, height: 62, borderRadius: 21, overflow: 'visible', borderWidth: 2, borderColor: '#D5E9F8', backgroundColor: '#EAF3FB' },
-  heroAvatarSpeaking: { borderColor: '#159B65' },
-  heroAvatar: { width: '100%', height: '100%', borderRadius: 19 },
-  avatarOnlineDot: { position: 'absolute', right: -2, bottom: -2, width: 14, height: 14, borderRadius: 7, backgroundColor: '#159B65', borderWidth: 2, borderColor: '#F6F9FC' },
-  assistantIdentity: { fontSize: 9, color: '#71869A', marginTop: 2, fontWeight: '700' },
   headerText: { flex: 1 },
   languageButton: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#EAF3FB', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#D7E6F3' },
   eyebrow: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8, color: theme.colors.blue },
@@ -686,14 +648,6 @@ const s = StyleSheet.create({
   noticeText: { flex: 1, fontSize: 11, lineHeight: 17, color: '#52677D' },
   errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FFF3F2', borderWidth: 1, borderColor: '#F4D8D5', borderRadius: 12, padding: 11, marginBottom: 10 },
   errorText: { flex: 1, fontSize: 11, lineHeight: 16, color: theme.colors.danger },
-  avatarStage: { flex: 1, minHeight: 280, backgroundColor: '#EAF3FB', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 0, marginBottom: 0 },
-  fullAvatarMotion: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
-  fullAvatar: { width: '100%', height: '100%' },
-  avatarStatusPill: { position: 'absolute', top: 86, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: 'rgba(255,255,255,0.94)', borderRadius: 20, paddingHorizontal: 13, paddingVertical: 8 },
-  avatarStatusText: { color: '#29435B', fontSize: 11, fontWeight: '800' },
-  subtitlePanel: { position: 'absolute', left: 12, right: 12, bottom: 12, backgroundColor: 'rgba(10,31,51,0.88)', borderRadius: 16, paddingHorizontal: 15, paddingVertical: 12, borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
-  subtitleName: { color: '#A9D6FA', fontSize: 9, fontWeight: '900', letterSpacing: 0.8, marginBottom: 5 },
-  subtitleText: { color: 'white', fontSize: 14, lineHeight: 21, fontWeight: '600' },
   controls: { gap: 7, paddingTop: 9, paddingHorizontal: 12, backgroundColor: '#F6F9FC' },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 7, backgroundColor: 'white', borderWidth: 1, borderColor: '#DCE5EE', borderRadius: 20, padding: 7, shadowColor: '#163B5C', shadowOpacity: 0.035, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   input: { flex: 1, minHeight: 52, maxHeight: 112, color: '#26384B', fontSize: 14, paddingHorizontal: 9, paddingVertical: 11, textAlignVertical: 'center' },
