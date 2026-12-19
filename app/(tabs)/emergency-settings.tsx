@@ -4,12 +4,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
 import { registerPushDevice } from '@/lib/push';
+import { ensurePermission } from '@/lib/permissions';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Contact = { id: string; contact_name: string; phone: string; relationship: string | null; is_primary: boolean };
 type Preferences = { appointment_updates: boolean; health_reminders: boolean; product_updates: boolean; chat_updates: boolean; feed_updates: boolean };
 const defaults: Preferences = { appointment_updates: true, health_reminders: false, product_updates: false, chat_updates: true, feed_updates: true };
 
 export default function EmergencySettings() {
+  const insets = useSafeAreaInsets();
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [prefs, setPrefs] = useState<Preferences>(defaults);
   const [loading, setLoading] = useState(true);
@@ -42,13 +45,99 @@ export default function EmergencySettings() {
   async function sendTestNotification() {
     if (!supabase) return;
     setSendingTest(true);
-    const { data, error } = await supabase.functions.invoke('send-medlink-push', { body: { action: 'test' } });
-    setSendingTest(false);
-    if (error || data?.error) {
-      Alert.alert('Não foi possível enviar', data?.error ?? 'Verifique a permissão e a ligação push.');
-      return;
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) {
+        Alert.alert('Sessão necessária', 'Entre novamente para testar as notificações.');
+        return;
+      }
+
+      const permission = await ensurePermission('notificacoes');
+      if (permission !== 'concedida') {
+        Alert.alert(
+          permission === 'bloqueada' ? 'Permissão bloqueada' : 'Sem permissão',
+          permission === 'bloqueada'
+            ? 'Active as notificações nas definições do Android para continuar.'
+            : 'Autorize as notificações para este dispositivo e tente novamente.',
+          permission === 'bloqueada'
+            ? [
+                { text: 'Cancelar', style: 'cancel' },
+                { text: 'Abrir definições', onPress: () => void Linking.openSettings() },
+              ]
+            : [{ text: 'OK' }],
+        );
+        return;
+      }
+
+      const registration = await registerPushDevice(authData.user.id, { force: true });
+      if (!registration.ok) {
+        if (registration.reason === 'permission') {
+          Alert.alert('Sem permissão', registration.message);
+        } else if (registration.reason === 'database_error' || registration.reason === 'unsupported') {
+          Alert.alert('Falha do serviço push', registration.message);
+        } else {
+          Alert.alert(
+            'Sem token push',
+            'Este dispositivo ainda não conseguiu registar um token push nativo. ' + registration.message,
+          );
+        }
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke('send-medlink-push', {
+        body: { action: 'test' },
+      });
+
+      if (error) {
+        const context = (error as any).context;
+        const status = context?.status;
+        let details: any = data;
+        try {
+          if (!details && typeof context?.clone === 'function') {
+            details = await context.clone().json();
+          } else if (!details && typeof context?.json === 'function') {
+            details = await context.json();
+          }
+        } catch {
+          // Keep the error message returned by the client.
+        }
+
+        console.error('[MEDLINK push test] Edge Function failed:', {
+          status,
+          message: error.message,
+          details,
+        });
+
+        if (status === 409 || /no registered device token/i.test(details?.error ?? '')) {
+          Alert.alert('Sem token push', details?.error ?? 'Registe este dispositivo antes de enviar o teste.');
+        } else {
+          Alert.alert('Falha do serviço push', details?.error ?? error.message ?? 'O serviço não conseguiu enviar a notificação.');
+        }
+        return;
+      }
+
+      if (data?.error || Number(data?.accepted ?? 0) < 1 || data?.failures?.length) {
+        console.error('[MEDLINK push test] Push provider rejected the notification:', data);
+        Alert.alert(
+          'Falha do serviço push',
+          data?.error ?? data?.failures?.[0]?.message ?? 'O serviço não aceitou a notificação.',
+        );
+        return;
+      }
+
+      Alert.alert(
+        'Pedido aceite',
+        'O serviço push aceitou a notificação. Confirme se chegou ao telemóvel; a aceitação do pedido não substitui a confirmação de entrega.',
+      );
+    } catch (error) {
+      console.error('[MEDLINK push test] unexpected failure:', error);
+      Alert.alert(
+        'Falha do serviço push',
+        error instanceof Error ? error.message : 'O serviço não conseguiu concluir o teste.',
+      );
+    } finally {
+      setSendingTest(false);
     }
-    Alert.alert('Pedido aceite', 'O serviço de notificações aceitou o pedido. Confirme se a notificação chegou ao dispositivo.');
   }
 
   function openNew() { setEditId(null); setName(''); setPhone(''); setRelation(''); setPrimary(contacts.length === 0); setModal(true); }
@@ -102,11 +191,21 @@ export default function EmergencySettings() {
     if (authError || !auth.user) { setPrefs(previous); setSavingKey(null); Alert.alert('Sessão necessária', 'Entre novamente.'); return; }
     const { error } = await client.from('notification_preferences').upsert({ user_id: auth.user.id, ...next }, { onConflict: 'user_id' });
     setSavingKey(null);
-    if (error) { setPrefs(previous); Alert.alert('Erro', 'Não foi possível guardar a preferência.'); return; }
+    if (error) {
+      setPrefs(previous);
+      console.error('[MEDLINK preferences] save failed:', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+      Alert.alert('Erro ao guardar preferência', error.message || 'Não foi possível guardar a preferência.');
+      return;
+    }
     if (value) await registerPushDevice(auth.user.id);
   }
 
-  return <View style={s.page}>
+  return <View style={[s.page, { paddingTop: insets.top }]}>
     <ScrollView contentContainerStyle={s.content}>
       <Text style={s.eyebrow}>SEGURANÇA PESSOAL</Text>
       <Text style={s.title}>Emergência e alertas</Text>

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - medlink-native-app
+      - medlink-fase-microfone-push-tabs-2026-12-19
     paths:
       - '.github/workflows/medlink-eas-preview.yml'
       - 'app/**'
@@ -30,14 +30,14 @@ concurrency:
 
 jobs:
   configure-and-build:
-    name: Link MEDLINK to konectaonline and build APK
+    name: Link MEDLINK to medlinkao and build APK
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - name: Checkout MEDLINK
         uses: actions/checkout@v4
         with:
-          ref: medlink-native-app
+          ref: medlink-fase-microfone-push-tabs-2026-12-19
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Node.js
@@ -96,11 +96,43 @@ jobs:
           CI: "1"
         run: npx expo prebuild --platform android --no-install
 
-      - name: Link or create EAS project under konectaonline
+      - name: Audit generated AndroidManifest.xml permissions
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          if not path.exists():
+              raise SystemExit("Generated AndroidManifest.xml was not found.")
+          root = ET.parse(path).getroot()
+          android_name = "{http://schemas.android.com/apk/res/android}name"
+          tools_node = "{http://schemas.android.com/tools}node"
+          required = {
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.CAMERA",
+              "android.permission.POST_NOTIFICATIONS",
+          }
+          found = {}
+          for node in root.findall("uses-permission") + root.findall("uses-permission-sdk-23"):
+              name = node.attrib.get(android_name)
+              if name:
+                  found[name] = node.attrib.get(tools_node, "normal")
+                  if name in required:
+                      print(f"MANIFEST: {name} tools:node={found[name]}")
+          missing = sorted(required - set(found))
+          removed = sorted(name for name in required if found.get(name) == "remove")
+          if missing or removed:
+              raise SystemExit(f"Invalid generated manifest. Missing={missing}; removed={removed}")
+          print("All required Android permissions are present as normal manifest declarations.")
+          PY
+
+      - name: Create or link EAS project under medlinkao
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           CI: "1"
-        run: npx eas-cli@latest init --account konectaonline
+        run: npx eas-cli@latest init --force --account medlinkao
 
       - name: Save EAS project ID to repository
         run: |
@@ -109,7 +141,7 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app.json
             git commit -m "Link MEDLINK to konectaonline EAS project"
-            git push origin HEAD:medlink-native-app
+            git push origin HEAD:medlink-fase-microfone-push-tabs-2026-12-19
           else
             echo "EAS project ID already configured."
           fi
@@ -118,6 +150,45 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           CI: "1"
-        run: npx eas-cli@latest build --platform android --profile preview --non-interactive
+        run: |
+          set -o pipefail
+          npx eas-cli@latest build --platform android --profile preview --non-interactive 2>&1 | tee /tmp/medlink-eas-build.log
+          BUILD_ID="$(python3 - <<'PY'
+          import re
+          from pathlib import Path
+          text = Path("/tmp/medlink-eas-build.log").read_text()
+          ids = re.findall(r"/builds/([0-9a-f-]{36})", text)
+          if not ids:
+              raise SystemExit("Could not identify the completed EAS build ID.")
+          print(ids[-1])
+          PY
+          )"
+          echo "Completed EAS build: $BUILD_ID"
+          npx eas-cli@latest build:download --build-id "$BUILD_ID" --non-interactive
+          APK="$(ls -t /tmp/runner/eas-cli-nodejs/eas-build-run-cache/*.apk | head -n 1)"
+          if [ -z "$APK" ]; then
+            echo "The final APK could not be downloaded."
+            exit 1
+          fi
+          cp "$APK" medlink-preview.apk
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          AAPT2="$(find "$SDK_ROOT/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
+          echo "===== AAPT2 PERMISSIONS — AFTER CORRECTION ====="
+          "$AAPT2" dump permissions medlink-preview.apk | tee /tmp/medlink-permissions-after.txt
+          for permission in RECORD_AUDIO MODIFY_AUDIO_SETTINGS CAMERA POST_NOTIFICATIONS; do
+            grep -q "android.permission.$permission" /tmp/medlink-permissions-after.txt || {
+              echo "Required permission missing from final APK: $permission"
+              exit 1
+            }
+          done
+          echo "MEDLINK_APK_PATH=medlink-preview.apk" >> "$GITHUB_ENV"
+
+      - name: Upload verified MEDLINK APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: medlink-preview-apk
+          path: medlink-preview.apk
+          if-no-files-found: error
+          retention-days: 7
 
 # Rebuild MEDLINK 1.0.2 after audit fixes: microphone manifest, internal navigation, profile scrolling and admin authentication.

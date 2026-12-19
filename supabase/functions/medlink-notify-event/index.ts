@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { sendFcmMessage } from '../_shared/fcm.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -72,44 +73,67 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!recipientId || recipientId === senderId) return json({ sent: false, reason: 'no_other_recipient' });
-  await admin.from('medlink_notifications').insert({
+  const { error: inboxError } = await admin.from('medlink_notifications').insert({
     user_id: recipientId, actor_id: senderId, title, body,
     notification_type: String(data.type ?? 'general'), data,
   });
+  if (inboxError) return json({ error: 'Could not save the in-app notification.' }, 500);
+
   const { data: preferences, error: preferenceError } = await admin.from('notification_preferences')
     .select(preferenceColumn).eq('user_id', recipientId).maybeSingle();
   if (preferenceError) return json({ error: 'Could not read notification preferences.' }, 500);
-  if (preferences?.[preferenceColumn] === false) return json({ sent: false, reason: 'notifications_disabled' });
+  if (preferences?.[preferenceColumn] === false) return json({ sent: false, inboxSaved: true, reason: 'notifications_disabled' });
 
   const { data: devices, error: deviceError } = await admin.from('device_push_tokens')
-    .select('id,expo_push_token').eq('user_id', recipientId);
+    .select('id,expo_push_token,fcm_token').eq('user_id', recipientId);
   if (deviceError) return json({ error: 'Could not read device registrations.' }, 500);
   if (!devices?.length) return json({ sent: false, inboxSaved: true, reason: 'no_registered_device' });
 
-  const invalid: string[] = [];
-  let accepted = 0;
-  for (let offset = 0; offset < devices.length; offset += 100) {
-    const batch = devices.slice(offset, offset + 100);
-    try {
-      const response = await fetch('https://exp.host/--/api/v2/push/send', {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify(batch.map((device: { expo_push_token: string }) => ({
-          to: device.expo_push_token, sound: 'default', title, body,
-          channelId: 'default', priority: 'high', data,
-        }))),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) continue;
-      const tickets = Array.isArray(result?.data) ? result.data : [];
-      tickets.forEach((ticket: { status?: string; details?: { error?: string } }, index: number) => {
-        if (ticket.status === 'ok') accepted += 1;
-        if (ticket.details?.error === 'DeviceNotRegistered' && batch[index]?.id) invalid.push(batch[index].id);
-      });
-    } catch {
-      // Message/comment remains saved if push delivery is temporarily unavailable.
+  const invalidIds: string[] = [];
+  let fcmAccepted = 0;
+  let expoAccepted = 0;
+  const failures: Array<{ provider: string; error: string }> = [];
+
+  for (const device of devices) {
+    if (device.fcm_token) {
+      try {
+        const result = await sendFcmMessage(device.fcm_token, { title, body, data });
+        if (result.ok) fcmAccepted++;
+        else {
+          failures.push({ provider: 'fcm', error: result.error ?? 'FCM rejected the token.' });
+          if (result.invalidToken) invalidIds.push(device.id);
+        }
+      } catch (error) {
+        failures.push({ provider: 'fcm', error: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    if (device.expo_push_token) {
+      try {
+        const response = await fetch('https://exp.host/--/api/v2/push/send', {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: device.expo_push_token, sound: 'default', title, body,
+            channelId: 'default', priority: 'high', data,
+          }),
+        });
+        const result = await response.json().catch(() => ({}));
+        const ticket = Array.isArray(result?.data) ? result.data[0] : result?.data;
+        if (response.ok && ticket?.status === 'ok') expoAccepted++;
+        else failures.push({ provider: 'expo', error: ticket?.message ?? 'Expo Push rejected the request.' });
+      } catch (error) {
+        failures.push({ provider: 'expo', error: error instanceof Error ? error.message : String(error) });
+      }
     }
   }
-  if (invalid.length) await admin.from('device_push_tokens').delete().in('id', invalid);
-  return json({ sent: accepted > 0, accepted, removedInvalidTokens: invalid.length });
+
+  if (invalidIds.length) await admin.from('device_push_tokens').delete().in('id', invalidIds);
+  return json({
+    sent: fcmAccepted + expoAccepted > 0,
+    inboxSaved: true,
+    fcmAccepted,
+    expoAccepted,
+    failures,
+    removedInvalidTokens: invalidIds.length,
+  });
 });
