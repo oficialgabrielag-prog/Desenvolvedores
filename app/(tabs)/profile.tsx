@@ -254,7 +254,7 @@ export default function Profile() {
             <Ionicons name="log-out-outline" size={18} color={theme.colors.danger} />
             <Text style={s.logoutText}>Terminar sessão</Text>
           </Pressable>
-          <Text style={s.version}>MEDLINK Angola · Versão 1.0.1</Text>
+          <Text style={s.version}>MEDLINK Angola · Versão 1.0.4</Text>
         </>
       )}
 
