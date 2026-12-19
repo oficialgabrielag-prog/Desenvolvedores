@@ -637,7 +637,7 @@ export default function MedlinkBrainScreen() {
             <Text style={s.donationTitle}>Ajude-nos a manter este serviço disponível</Text>
             <Text style={s.donationText}>Antes de começar a conversa, a MEDLINK pede uma contribuição voluntária de:</Text>
             <View style={s.donationAmount}><Text style={s.donationAmountText}>3.000 Kz</Text></View>
-            <Text style={s.donationMethod}>Express Money ou Unitel Money</Text>
+            <Text style={s.donationMethod}>Express ou Unitel Money</Text>
             <Text selectable style={s.donationPhone}>+244 976 848 444</Text>
             <Text style={s.donationNote}>A doação é opcional. Não precisa de pagar para utilizar a IA. Se estiver perante uma emergência, continue imediatamente e procure assistência presencial.</Text>
             <Pressable onPress={() => setDonationPromptVisible(false)} style={s.donationContinue} accessibilityRole="button" accessibilityLabel="Continuar sem doar">
