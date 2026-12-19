@@ -161,13 +161,14 @@ export default function MedlinkBrainScreen() {
         try {
           const content = (await reader.readAll()).trim();
           if (!content) return;
+          // Ignore the local participant's own text/transcription before touching
+          // the pending-response state; only the agent can complete this request.
+          if (participantInfo.identity === room?.localParticipant.identity) return;
           if (responseTimeoutRef.current) clearTimeout(responseTimeoutRef.current);
           responseTimeoutRef.current = null;
           setAwaitingResponse(false);
           setError('');
           console.info('[MEDLINK Brain] resposta recebida', { topic: 'lk.chat', chars: content.length });
-          const isLocalUser = participantInfo.identity === room?.localParticipant.identity;
-          if (isLocalUser) return;
           appendMessage({
             id: 'stream-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
             role: 'assistant',
@@ -325,21 +326,23 @@ export default function MedlinkBrainScreen() {
       const room = await ensureSession(false);
       await waitForAgent(room);
       console.info('[MEDLINK Brain] envio de mensagem', { topic: 'lk.chat', chars: text.length });
-      await room.localParticipant.sendText(text, { topic: 'lk.chat' });
-      setDraft('');
-      appendMessage({ id: 'user-' + Date.now(), role: 'user', text });
-      setAwaitingResponse(true);
       if (responseTimeoutRef.current) clearTimeout(responseTimeoutRef.current);
+      setAwaitingResponse(true);
       responseTimeoutRef.current = setTimeout(() => {
         setAwaitingResponse(false);
         setDraft(text);
-        setError('Sem resposta da IA. Verifique a ligação e tente novamente.');
+        setError('A IA não respondeu. Tentar novamente');
         console.error('[MEDLINK Brain] timeout sem resposta', { topic: 'lk.chat' });
         responseTimeoutRef.current = null;
       }, 25000);
+      await room.localParticipant.sendText(text, { topic: 'lk.chat' });
+      setDraft('');
+      appendMessage({ id: 'user-' + Date.now(), role: 'user', text });
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : 'Não foi possível enviar a mensagem ao MEDLINK Brain.';
       console.error('[MEDLINK Brain] falha no envio', cause);
+      if (responseTimeoutRef.current) clearTimeout(responseTimeoutRef.current);
+      responseTimeoutRef.current = null;
       setAwaitingResponse(false);
       setError(reason);
       setDraft(text);
@@ -407,7 +410,7 @@ export default function MedlinkBrainScreen() {
           <Ionicons name="alert-circle-outline" size={18} color={theme.colors.danger} />
           <View style={{flex:1}}>
             <Text style={s.errorText}>{error}</Text>
-            {(error.includes('Sem resposta da IA') || error.includes('não devolveu uma resposta')) && <Pressable onPress={()=>{setError('');void sendMessage();}} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Repetir envio</Text></Pressable>}
+            {(error.includes('A IA não respondeu') || error.includes('não devolveu uma resposta')) && <Pressable onPress={()=>{setError('');void sendMessage();}} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Repetir envio</Text></Pressable>}
             {permissionSettings && <Pressable onPress={()=>void Linking.openSettings()} style={{paddingTop:7}}><Text style={{fontSize:11,fontWeight:'900',color:theme.colors.blue}}>Abrir permissões da aplicação</Text></Pressable>}
           </View>
         </View>
@@ -470,7 +473,7 @@ export default function MedlinkBrainScreen() {
             {sending ? <ActivityIndicator color="white" size="small" /> : <Ionicons name="arrow-up" size={26} color="white" />}
           </Pressable>
         </View>
-        <Text style={s.hint}>{awaitingResponse ? 'MEDLINK Brain está a escrever…' : connected && !agentConnected ? 'A aguardar que o assistente entre na sala segura…' : connected ? 'MEDLINK Brain disponível. Pode enviar texto ou activar a voz.' : 'Pode escrever e enviar sem iniciar uma chamada.'}</Text>
+        <Text style={s.hint}>{connected && !agentConnected ? 'A aguardar que o assistente entre na sala segura…' : connected ? 'MEDLINK Brain disponível. Pode enviar texto ou activar a voz.' : 'Pode escrever e enviar sem iniciar uma chamada.'}</Text>
       </View>
       <Text style={s.footer}>As mensagens desta sessão não são guardadas nesta interface. Evite partilhar dados pessoais identificáveis.</Text>
     </KeyboardAvoidingView>
