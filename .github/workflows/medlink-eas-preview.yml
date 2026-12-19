@@ -79,7 +79,7 @@ jobs:
           CI: "1"
         run: |
           npx expo config --type public
-          node -e "const c=require('./app.json').expo; if(c.owner!=='medlinkao'||c.extra?.eas?.projectId!=='f4b8c3d0-8a4d-4d3c-9e2a-1f6b7a4d2c91') process.exit(1)"
+          node -e "const c=require('./app.json').expo; if(c.owner!=='medlinkao'||c.extra?.eas?.projectId!=='b58bca14-26ff-49b8-bda3-de079a0e1909') process.exit(1)"
 
       - name: Run Android Expo prebuild
         env:
