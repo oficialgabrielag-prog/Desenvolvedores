@@ -78,7 +78,7 @@ export default function EmergencySettings() {
         } else {
           Alert.alert(
             'Sem token push',
-            'Este dispositivo ainda não conseguiu registar um token Expo. ' + registration.message,
+            'Este dispositivo ainda não conseguiu registar um token push nativo. ' + registration.message,
           );
         }
         return;
@@ -117,7 +117,7 @@ export default function EmergencySettings() {
       }
 
       if (data?.error || Number(data?.accepted ?? 0) < 1 || data?.failures?.length) {
-        console.error('[MEDLINK push test] Expo Push rejected the notification:', data);
+        console.error('[MEDLINK push test] Push provider rejected the notification:', data);
         Alert.alert(
           'Falha do serviço push',
           data?.error ?? data?.failures?.[0]?.message ?? 'O serviço não aceitou a notificação.',
@@ -127,7 +127,7 @@ export default function EmergencySettings() {
 
       Alert.alert(
         'Pedido aceite',
-        'O Expo Push aceitou a notificação. Confirme se chegou ao telemóvel; a aceitação do pedido não substitui a confirmação de entrega.',
+        'O serviço push aceitou a notificação. Confirme se chegou ao telemóvel; a aceitação do pedido não substitui a confirmação de entrega.',
       );
     } catch (error) {
       console.error('[MEDLINK push test] unexpected failure:', error);
