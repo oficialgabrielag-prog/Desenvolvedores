@@ -8,7 +8,7 @@ type Props = {
   numberOfLines?: number;
 };
 
-const URL_PATTERN = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi;
+const URL_PATTERN = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/[^\s<>"']*)?)/gi;
 const TRAILING = /[.,!?;:)}\]]+$/;
 
 export function LinkifiedText({ children, style, linkStyle, numberOfLines }: Props) {
