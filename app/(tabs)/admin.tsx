@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { ClickableName } from '@/components/ClickableName';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Professional = {
@@ -136,7 +137,7 @@ export default function AdminScreen() {
           {data.pending_payments.length===0 ? <Text style={s.empty}>Não existem pagamentos pendentes.</Text> : data.pending_payments.map(p=>(
             <View key={p.id} style={s.card}>
               <Text style={s.cardTitle}>{p.plan_name} · {new Intl.NumberFormat('pt-AO').format(p.amount_aoa)} Kz</Text>
-              <Text style={s.meta}>Cliente: {p.profile?.full_name ?? p.user_id}</Text>
+              <View style={s.metaRow}><Text style={s.meta}>Cliente: </Text><ClickableName name={p.profile?.full_name ?? 'Utilizador MEDLINK'} userId={p.user_id} style={s.metaLink}/></View>
               <Text style={s.meta}>Método: {p.payment_method==='unitel_money'?'Unitel Money':'Multicaixa Express'} · Pagador: {p.payer_phone}</Text>
               <Text style={s.meta}>Referência: {p.transaction_reference}</Text>
               <Text style={s.meta}>Pedido: {new Date(p.created_at).toLocaleString('pt-AO')}</Text>
@@ -152,7 +153,7 @@ export default function AdminScreen() {
           {data.active_subscriptions_list.length===0 ? <Text style={s.empty}>Ainda não existem planos activos.</Text> : data.active_subscriptions_list.map(sub=>(
             <View key={sub.id} style={s.card}>
               <Text style={s.cardTitle}>{sub.plan?.name??'Plano MEDLINK'}</Text>
-              <Text style={s.meta}>Titular: {sub.profile?.full_name??sub.user_id}</Text>
+              <View style={s.metaRow}><Text style={s.meta}>Titular: </Text><ClickableName name={sub.profile?.full_name??'Utilizador MEDLINK'} userId={sub.user_id} style={s.metaLink}/></View>
               <Text style={s.meta}>Início: {new Date(sub.starts_at).toLocaleDateString('pt-AO')} · Termina: {new Date(sub.ends_at).toLocaleDateString('pt-AO')}</Text>
               <Pressable disabled={!!working} onPress={()=>Alert.alert('Suspender plano','O utilizador perderá o acesso às ferramentas pagas deste plano. Confirmar?', [{text:'Cancelar',style:'cancel'},{text:'Suspender',style:'destructive',onPress:()=>void act(sub.id,{action:'suspend_subscription',subscription_id:sub.id},'Subscrição suspensa.')}])} style={[s.button,s.reject,{marginTop:10}]}><Text style={s.buttonText}>Suspender subscrição</Text></Pressable>
             </View>
@@ -192,8 +193,8 @@ export default function AdminScreen() {
           {data.pending_feed_reports.length===0 ? <Text style={s.empty}>Não existem denúncias pendentes.</Text> : data.pending_feed_reports.map(report=>(
             <View key={report.id} style={s.card}>
               <Text style={s.cardTitle}>Publicação denunciada</Text>
-              <Text style={s.meta}>Autor: {report.author_profile?.full_name??report.post?.author_id??'Membro MEDLINK'}</Text>
-              <Text style={s.meta}>Denunciante: {report.reporter_profile?.full_name??report.reporter_id}</Text>
+              <View style={s.metaRow}><Text style={s.meta}>Autor: </Text>{!!report.post?.author_id?<ClickableName name={report.author_profile?.full_name??'Membro MEDLINK'} userId={report.post.author_id} style={s.metaLink}/>:<Text style={s.meta}>Membro MEDLINK</Text>}</View>
+              <View style={s.metaRow}><Text style={s.meta}>Denunciante: </Text><ClickableName name={report.reporter_profile?.full_name??'Membro MEDLINK'} userId={report.reporter_id} style={s.metaLink}/></View>
               <Text style={s.document}>Motivo: {report.reason}</Text>
               <Text style={s.meta}>{report.post?.content??'Conteúdo não disponível'}</Text>
               <Text style={s.document}>Recebida: {new Date(report.created_at).toLocaleString('pt-AO')}</Text>
@@ -272,6 +273,7 @@ const s=StyleSheet.create({
   section:{fontSize:10,fontWeight:'900',letterSpacing:1,color:'#8A9AAC',marginTop:18,marginBottom:9},
   card:{backgroundColor:'white',borderWidth:1,borderColor:theme.colors.border,borderRadius:15,padding:14,marginBottom:9},
   cardTitle:{fontSize:14,fontWeight:'900',color:theme.colors.navy},meta:{fontSize:11,color:theme.colors.text,marginTop:5},
+  metaRow:{flexDirection:'row',alignItems:'center',flexWrap:'wrap'},metaLink:{fontSize:11,fontWeight:'800',color:theme.colors.blue},
   document:{fontSize:10,color:theme.colors.muted,marginTop:7},actions:{flexDirection:'row',gap:8,marginTop:13},
   button:{flex:1,alignItems:'center',padding:11,borderRadius:10},approve:{backgroundColor:theme.colors.blue},reject:{backgroundColor:'#FCEBEC'},
   buttonText:{fontSize:11,fontWeight:'900',color:theme.colors.navy},
