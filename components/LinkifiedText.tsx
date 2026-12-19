@@ -21,7 +21,7 @@ export function LinkifiedText({ children, style, linkStyle, numberOfLines }: Pro
       const trimmed = raw.replace(TRAILING, '');
       if (index > cursor) result.push({ text: children.slice(cursor, index) });
       if (trimmed) {
-        const url = /^https?:\\/\\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
+        const url = /^https?:\/\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
         result.push({ text: trimmed, url });
       }
       if (trimmed.length < raw.length) result.push({ text: raw.slice(trimmed.length) });
