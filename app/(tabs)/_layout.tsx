@@ -1,6 +1,7 @@
-import { Tabs } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
+import type { ColorValue } from 'react-native';
 import { MedlinkTabBar } from '@/components/MedlinkTabBar';
 
 type TabIconName = ComponentProps<typeof Ionicons>['name'];
@@ -9,7 +10,7 @@ const tabIcon = (name: TabIconName) => ({
   color,
   size,
 }: {
-  color: string;
+  color: ColorValue;
   focused: boolean;
   size: number;
 }) => <Ionicons name={name} color={color} size={size} />;
