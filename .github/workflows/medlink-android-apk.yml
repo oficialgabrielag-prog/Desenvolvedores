@@ -87,6 +87,9 @@ jobs:
             exit 1
           }
 
+      - name: Regenerate valid Android icon from SVG source
+        run: npx --yes sharp-cli -i assets/medlink-icon.svg -o assets/medlink-icon.png resize 512 512
+
       - name: Generate native Android project with Expo Prebuild
         run: npx expo prebuild --platform android --clean --no-install
 
