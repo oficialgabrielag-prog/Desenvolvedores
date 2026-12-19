@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - medlink-fase-microfone-push-tabs-2026-12-19
+      - medlink-cross-platform-recommendations-2026-12-19
     paths:
       - '.github/workflows/medlink-eas-preview.yml'
       - 'app/**'
@@ -22,7 +22,7 @@ on:
       - 'tsconfig.json'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: medlink-eas-preview
@@ -34,11 +34,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - name: Checkout MEDLINK
+      - name: Checkout selected MEDLINK branch
         uses: actions/checkout@v4
-        with:
-          ref: medlink-fase-microfone-push-tabs-2026-12-19
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -128,31 +125,13 @@ jobs:
           print("All required Android permissions are present as normal manifest declarations.")
           PY
 
-      - name: Create or link EAS project under medlinkao
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          CI: "1"
-        run: npx eas-cli@latest init --force --account medlinkao
-
-      - name: Save EAS project ID to repository
-        run: |
-          if ! git diff --quiet -- app.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add app.json
-            git commit -m "Link MEDLINK to konectaonline EAS project"
-            git push origin HEAD:medlink-fase-microfone-push-tabs-2026-12-19
-          else
-            echo "EAS project ID already configured."
-          fi
-
       - name: Build Android preview APK with EAS
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           CI: "1"
         run: |
           set -o pipefail
-          npx eas-cli@latest build --platform android --profile preview --non-interactive 2>&1 | tee /tmp/medlink-eas-build.log
+          npx eas-cli@latest build --platform android --profile preview --non-interactive --wait 2>&1 | tee /tmp/medlink-eas-build.log
           BUILD_ID="$(python3 - <<'PY'
           import re
           from pathlib import Path
