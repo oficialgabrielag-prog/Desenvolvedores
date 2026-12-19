@@ -14,7 +14,7 @@ const tabIcon = (name: TabIconName) => ({
   color: ColorValue;
   focused: boolean;
   size: number;
-}) => <Ionicons name={name} color={color ?? theme.colors.blue} size={size} />;
+}) => <Ionicons name={name} color={String(color ?? theme.colors.blue)} size={size} />;
 
 // Keep secondary screens navigable without adding buttons to the main tab bar.
 const hiddenTabButton = () => null;
