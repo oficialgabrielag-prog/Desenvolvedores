@@ -21,10 +21,15 @@ export type KonectaSharedPost = {
 };
 
 export async function loadKonectaSharedPosts(limit = 50): Promise<KonectaSharedPost[]> {
-  const { data, error } = await konectaFeedClient.rpc('medlink_shared_posts', { p_limit: limit });
-  if (error) {
-    console.warn('[MEDLINK] KONECTA feed unavailable:', error.message);
+  try {
+    const { data, error } = await konectaFeedClient.rpc('medlink_shared_posts', { p_limit: limit });
+    if (error) {
+      console.warn('[MEDLINK] KONECTA feed unavailable:', error.message);
+      return [];
+    }
+    return (data ?? []) as KonectaSharedPost[];
+  } catch (cause) {
+    console.warn('[MEDLINK] KONECTA feed request failed:', cause);
     return [];
   }
-  return (data ?? []) as KonectaSharedPost[];
 }
