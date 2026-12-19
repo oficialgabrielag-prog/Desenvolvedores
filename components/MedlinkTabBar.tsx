@@ -7,7 +7,19 @@ const ACTIVE = theme.colors.blue;
 const INACTIVE = theme.colors.muted;
 const VISIBLE_ROUTES = new Set(['index', 'feed', 'messages', 'ai', 'profile']);
 
-export function MedlinkTabBar({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
+type ReactNavigationCompatProps = {
+  state: BottomTabBarProps['state'];
+  descriptors: BottomTabBarProps['descriptors'];
+  navigation: {
+    emit: (event: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented?: boolean };
+    navigate: (routeName: string) => void;
+  };
+};
+
+type MedlinkTabBarProps = BottomTabBarProps | ReactNavigationCompatProps;
+
+export function MedlinkTabBar(props: MedlinkTabBarProps) {
+  const { state, descriptors } = props;
   const insets = useSafeAreaInsets();
   const routes = state.routes.filter(route => VISIBLE_ROUTES.has(route.name));
 
@@ -23,13 +35,25 @@ export function MedlinkTabBar({ state, descriptors, emitter, navigateToTab }: Bo
         const color: ColorValue = focused ? ACTIVE : INACTIVE;
 
         const onPress = () => {
-          const event = emitter.emit({
+          if ('emitter' in props) {
+            const event = props.emitter.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (!focused && !event.defaultPrevented) {
+              props.navigateToTab(route.key);
+            }
+            return;
+          }
+
+          const event = props.navigation.emit({
             type: 'tabPress',
             target: route.key,
             canPreventDefault: true,
           });
           if (!focused && !event.defaultPrevented) {
-            navigateToTab(route.key);
+            props.navigation.navigate(route.name);
           }
         };
 
