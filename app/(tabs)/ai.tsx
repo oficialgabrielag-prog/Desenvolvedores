@@ -32,12 +32,6 @@ type ChatMessage = {
   text: string;
 };
 
-type AvatarVideoTrackRef = {
-  participant: any;
-  publication: any;
-  source: any;
-} | null;
-
 export default function MedlinkBrainScreen() {
   const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -50,7 +44,6 @@ export default function MedlinkBrainScreen() {
   const [connected, setConnected] = useState(false);
   const [agentConnected, setAgentConnected] = useState(false);
   const [agentSpeaking, setAgentSpeaking] = useState(false);
-  const [avatarVideoTrackRef, setAvatarVideoTrackRef] = useState<AvatarVideoTrackRef>(null);
   const lastAssistantMessageId = useRef('welcome');
   const [connecting, setConnecting] = useState(false);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(false);
@@ -88,30 +81,7 @@ export default function MedlinkBrainScreen() {
     ) ?? null;
   }
 
-  function getAvatarWorker(room: Room) {
-    const voiceAgent = getVoiceAgent(room);
-    if (!voiceAgent) return null;
-    return Array.from(room.remoteParticipants.values()).find(participant =>
-      participant.kind === ParticipantKind.AGENT &&
-      participant.attributes['lk.publish_on_behalf'] === voiceAgent.identity
-    ) ?? null;
-  }
-
-  function syncAvatarVideoTrack(room: Room) {
-    const avatarWorker = getAvatarWorker(room);
-    let selectedTrack: AvatarVideoTrackRef = null;
-
-    for (const participant of room.remoteParticipants.values()) {
-      for (const publication of participant.videoTrackPublications.values()) {
-        const isAvatarVideo = !!avatarWorker && participant.identity === avatarWorker.identity;
-        void publication.setSubscribed(isAvatarVideo);
-        if (isAvatarVideo && publication.track) {
-          selectedTrack = { participant, publication, source: publication.source };
-        }
-      }
-    }
-
-    setAvatarVideoTrackRef(selectedTrack);
+  function syncAgentConnection(room: Room) {
     setAgentConnected(!!getVoiceAgent(room));
   }
 
@@ -128,7 +98,7 @@ export default function MedlinkBrainScreen() {
       const onParticipant = () => {
         if (!getVoiceAgent(room)) return;
         cleanup();
-        syncAvatarVideoTrack(room);
+        setAgentConnected(!!getVoiceAgent(room));
         resolve();
       };
       const timeout = setTimeout(() => {
@@ -235,34 +205,6 @@ export default function MedlinkBrainScreen() {
         if (publication.kind === Track.Kind.Audio) {
           void publication.setSubscribed(voiceAllowedRef.current);
         }
-        if (publication.kind === Track.Kind.Video) {
-          const voiceAgent = getVoiceAgent(activeRoom);
-          const isAvatarWorker = !!voiceAgent &&
-            participant.kind === ParticipantKind.AGENT &&
-            participant.attributes['lk.publish_on_behalf'] === voiceAgent.identity;
-          void publication.setSubscribed(isAvatarWorker);
-          syncAvatarVideoTrack(activeRoom);
-        }
-      });
-      room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
-        const voiceAgent = getVoiceAgent(activeRoom);
-        const isAvatarWorker = !!voiceAgent &&
-          participant.kind === ParticipantKind.AGENT &&
-          participant.attributes['lk.publish_on_behalf'] === voiceAgent.identity;
-        if (track.kind === Track.Kind.Video && isAvatarWorker) {
-          setAvatarVideoTrackRef({ participant, publication, source: publication.source });
-        }
-      });
-      room.on(RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
-        const voiceAgent = getVoiceAgent(activeRoom);
-        const isAvatarWorker = !!voiceAgent &&
-          participant.kind === ParticipantKind.AGENT &&
-          participant.attributes['lk.publish_on_behalf'] === voiceAgent.identity;
-        if (track.kind === Track.Kind.Video && isAvatarWorker) {
-          setAvatarVideoTrackRef(current =>
-            current?.publication?.trackSid === publication.trackSid ? null : current
-          );
-        }
       });
 
       room.on(RoomEvent.ActiveSpeakersChanged, speakers => {
@@ -280,7 +222,6 @@ export default function MedlinkBrainScreen() {
         setConnected(false);
         setAgentConnected(false);
         setAgentSpeaking(false);
-        setAvatarVideoTrackRef(null);
         setMicrophoneEnabled(false);
         roomRef.current = null;
         if (audioActiveRef.current) {
@@ -329,7 +270,6 @@ export default function MedlinkBrainScreen() {
     roomRef.current = null;
     setConnected(false);
     setAgentConnected(false);
-    setAvatarVideoTrackRef(null);
     setMicrophoneEnabled(false);
     voiceAllowedRef.current = false;
     if (room) {
