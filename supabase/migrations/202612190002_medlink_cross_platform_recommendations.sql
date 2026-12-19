@@ -29,7 +29,7 @@ AS $$
     'medlink://feed'
   FROM public.health_feed_posts AS p
   JOIN public.profiles AS pr ON pr.id = p.author_id
-  LEFT JOIN public.medlink_public_profiles AS mp ON mp.user_id = p.author_id
+  JOIN public.medlink_public_profiles AS mp ON mp.user_id = p.author_id
   WHERE p.share_to_konecta = true
     AND p.moderation_status = 'visible'
     AND NULLIF(BTRIM(p.content), '') IS NOT NULL
