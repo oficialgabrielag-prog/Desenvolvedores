@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Professional = {
   professional_id: string; full_name: string; professional_type: string; specialty: string;
@@ -22,6 +23,7 @@ type Dashboard = { pending_professionals: Professional[]; pending_facilities: Fa
 const empty: Dashboard = { pending_professionals: [], pending_facilities: [], pending_appointments: [], pending_payments:[], pending_feed_reports:[], active_subscriptions_list:[], plans:[], billing:{commission_percent:10,active_subscriptions:0,approved_payments:0} };
 
 export default function AdminScreen() {
+  const insets = useSafeAreaInsets();
   const [data, setData] = useState<Dashboard>(empty);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
@@ -32,6 +34,7 @@ export default function AdminScreen() {
   const load = useCallback(async () => {
     if (!supabase) { setError('Ligação ao servidor indisponível.'); setLoading(false); return; }
     setLoading(true); setError('');
+    try {
     const { data: response, error: requestError } = await supabase.functions.invoke('medlink-admin', { body: { action: 'dashboard' } });
     if (requestError || response?.error) {
       const context = (requestError as any)?.context;
@@ -59,6 +62,11 @@ export default function AdminScreen() {
     setPlanEdits(Object.fromEntries((response?.plans ?? []).map((p:Plan)=>[p.id,{price:String(p.price_aoa),days:String(p.duration_days),active:p.is_active,features:(p.features??[]).join(String.fromCharCode(10))}])));
     setCommission(String(response?.billing?.commission_percent ?? 10));
     setLoading(false);
+    } catch (cause) {
+      console.error('[MEDLINK admin dashboard] unexpected client error', cause);
+      setError('Falha ao abrir o painel: '+(cause instanceof Error ? cause.message : 'erro inesperado'));
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { void load(); }, [load]);
@@ -109,7 +117,7 @@ export default function AdminScreen() {
   if (loading) return <View style={s.center}><ActivityIndicator size="large" color={theme.colors.blue}/><Text style={s.muted}>A carregar administração…</Text></View>;
 
   return (
-    <View style={s.page}>
+    <View style={[s.page,{paddingTop:insets.top+8}]}>
       <View style={s.header}>
         <Pressable onPress={() => router.back()} hitSlop={10}><Ionicons name="arrow-back" size={22} color={theme.colors.navy}/></Pressable>
         <View style={{flex:1}}><Text style={s.title}>Administração</Text><Text style={s.subtitle}>MEDLINK Angola · Área restrita</Text></View>
@@ -242,6 +250,16 @@ export default function AdminScreen() {
       )}
     </View>
   );
+}
+
+
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => void }) {
+  console.error('[MEDLINK admin render error]', error);
+  return <View style={{flex:1,backgroundColor:theme.colors.background,justifyContent:'center',padding:24,gap:12}}>
+    <Text style={{fontSize:20,fontWeight:'900',color:theme.colors.navy}}>Não foi possível abrir a Administração</Text>
+    <Text style={{fontSize:12,color:theme.colors.muted}}>{error.message}</Text>
+    <Pressable onPress={retry} style={{backgroundColor:theme.colors.blue,padding:14,borderRadius:12,alignItems:'center'}}><Text style={{color:'white',fontWeight:'900'}}>Tentar novamente</Text></Pressable>
+  </View>;
 }
 
 const s=StyleSheet.create({
