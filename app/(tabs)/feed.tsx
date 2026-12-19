@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { loadKonectaSharedPosts } from '@/lib/konecta';
+import { ClickableName } from '@/components/ClickableName';
+import { LinkifiedText } from '@/components/LinkifiedText';
 
-type Post = { id: string; author_id: string; content: string; created_at: string };
+type Post = { id: string; author_id: string; content: string; created_at: string; origin?: 'medlink' | 'konecta'; author_name?: string; author_username?: string | null; avatar_url?: string | null; media?: Array<{url:string;mime_type:string|null;position:number}> };
 type Comment = { id: string; post_id: string; author_id: string; parent_comment_id: string | null; content: string; created_at: string };
 
 export default function HealthFeed() {
   const insets = useSafeAreaInsets();
   const [posts, setPosts] = useState<Post[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
+  const [avatars, setAvatars] = useState<Record<string, string>>({});
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
   const [expanded, setExpanded] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -28,21 +32,39 @@ export default function HealthFeed() {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setLoading(false); return; }
     setUserId(auth.user.id);
-    const [postResult, proResult] = await Promise.all([
+    const [postResult, proResult, konectaRows] = await Promise.all([
       supabase.from('health_feed_posts').select('id,author_id,content,created_at').eq('moderation_status','visible').order('created_at', { ascending: false }).limit(50),
       supabase.from('health_professionals').select('id').eq('applicant_user_id', auth.user.id).eq('status', 'active').not('verified_at', 'is', null).limit(1),
+      loadKonectaSharedPosts(50),
     ]);
     if (postResult.error) {
       Alert.alert('Feed indisponível', 'Não foi possível carregar as publicações. Tente novamente.');
       setPosts([]);
     } else {
       const rows = (postResult.data ?? []) as Post[];
-      setPosts(rows);
       const ids = [...new Set(rows.map(row => row.author_id))];
+      let resolvedNames: Record<string,string> = {};
+      let resolvedAvatars: Record<string,string> = {};
       if (ids.length) {
         const { data: resolved } = await supabase.functions.invoke('medlink-social', { body: { action: 'resolve_profiles', user_ids: ids } });
-        setNames(resolved?.names ?? {});
+        resolvedNames = resolved?.names ?? {};
+        resolvedAvatars = resolved?.avatars ?? {};
+        setNames(current => ({ ...current, ...resolvedNames }));
+        setAvatars(current => ({ ...current, ...resolvedAvatars }));
       }
+      const nativePosts = rows.map(row => ({ ...row, origin: 'medlink' as const, avatar_url: resolvedAvatars[row.author_id] ?? null }));
+      const externalPosts: Post[] = (konectaRows ?? []).map(row => ({
+        id: 'konecta:' + row.id,
+        author_id: row.author_id,
+        content: row.body,
+        created_at: row.created_at,
+        origin: 'konecta',
+        author_name: row.author_name,
+        author_username: row.author_username,
+        avatar_url: row.avatar_url,
+        media: row.media ?? [],
+      }));
+      setPosts([...nativePosts, ...externalPosts].sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0,100));
     }
     setIsProfessional(Boolean(proResult.data?.length));
     setLoading(false);
@@ -66,6 +88,7 @@ export default function HealthFeed() {
     if (expanded === postId) { setExpanded(null); setReplyTo(null); return; }
     setExpanded(postId);
     if (!supabase) return;
+    if (postId.startsWith('konecta:')) { setExpanded(null); return; }
     const { data, error } = await supabase.from('health_feed_comments').select('id,post_id,author_id,parent_comment_id,content,created_at').eq('post_id', postId).order('created_at', { ascending: true }).limit(100);
     if (error) return Alert.alert('Comentários', 'Não foi possível carregar os comentários.');
     const rows = (data ?? []) as Comment[];
@@ -98,6 +121,11 @@ export default function HealthFeed() {
   }
 
   function openPostMenu(post: Post) {
+    if (post.origin === 'konecta') {
+      const postId = post.id.replace(/^konecta:/, '');
+      void Linking.openURL('https://konectaangola.online/p/' + encodeURIComponent(postId)).catch(() => Alert.alert('KONECTA', 'Não foi possível abrir a publicação.'));
+      return;
+    }
     if (post.author_id === userId) {
       Alert.alert('Opções da publicação', 'O que pretende fazer?', [
         { text: 'Cancelar', style: 'cancel' },
@@ -125,7 +153,7 @@ export default function HealthFeed() {
   }
 
   async function helpPatient(post: Post) {
-    if (!supabase || !isProfessional || post.author_id === userId) return;
+    if (post.origin === 'konecta' || !supabase || !isProfessional || post.author_id === userId) return;
     const { data: existing } = await supabase.from('health_private_conversations').select('id').eq('patient_id', post.author_id).eq('professional_user_id', userId).eq('source_post_id', post.id).maybeSingle();
     let conversationId = existing?.id;
     if (!conversationId) {
@@ -164,22 +192,30 @@ export default function HealthFeed() {
             const postComments = comments[post.id] ?? [];
             return <View key={post.id} style={s.post}>
               <View style={s.postHead}>
-                <View style={s.avatar}><Ionicons name="person" size={18} color={theme.colors.blue}/></View>
+                <Pressable onPress={() => post.origin === 'konecta' ? void Linking.openURL('https://konectaangola.online/u/' + encodeURIComponent(post.author_username ?? post.author_id)).catch(() => undefined) : router.push({ pathname: '/user/[userId]', params: { userId: post.author_id } } as any)}>
+                  {post.avatar_url ? <Image source={{uri:post.avatar_url}} style={s.avatarImage}/> : <View style={s.avatar}><Ionicons name="person" size={18} color={theme.colors.blue}/></View>}
+                </Pressable>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.author}>{names[post.author_id] ?? 'Utilizador MEDLINK'}</Text>
-                  <Text style={s.date}>{new Date(post.created_at).toLocaleString('pt-AO')}</Text>
+                  <ClickableName
+                    name={post.author_name ?? names[post.author_id] ?? 'Utilizador MEDLINK'}
+                    userId={post.origin === 'konecta' ? undefined : post.author_id}
+                    externalUrl={post.origin === 'konecta' ? 'https://konectaangola.online/u/' + encodeURIComponent(post.author_username ?? post.author_id) : undefined}
+                    style={s.author}
+                  />
+                  <Text style={s.date}>{post.origin === 'konecta' ? 'KONECTA · ' : ''}{new Date(post.created_at).toLocaleString('pt-AO')}</Text>
                 </View>
-                <Pressable onPress={() => openPostMenu(post)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Opções da publicação"><Ionicons name="ellipsis-horizontal" size={20} color="#94A3B8"/></Pressable>
+                <Pressable onPress={() => openPostMenu(post)} hitSlop={10} accessibilityRole="button" accessibilityLabel={post.origin === 'konecta' ? 'Abrir publicação na KONECTA' : 'Opções da publicação'}><Ionicons name="ellipsis-horizontal" size={20} color="#94A3B8"/></Pressable>
               </View>
-              <Text style={s.postText}>{post.content}</Text>
+              <LinkifiedText style={s.postText}>{post.content}</LinkifiedText>
+              {!!post.media?.length && <View style={s.mediaGrid}>{post.media.map((media,index)=><Image key={media.url + index} source={{uri:media.url}} style={s.postImage} resizeMode="cover" />)}</View>}
               <View style={s.actions}>
-                <Pressable onPress={() => void openComments(post.id)} style={s.action}><Ionicons name="chatbubble-ellipses-outline" size={17} color={theme.colors.blue}/><Text style={s.actionText}>Comentar</Text></Pressable>
-                {isProfessional && post.author_id !== userId && <Pressable onPress={() => void helpPatient(post)} style={[s.action,s.help]}><Ionicons name="medkit-outline" size={17} color="white"/><Text style={[s.actionText,{color:'white'}]}>Ajudar paciente</Text></Pressable>}
+                {post.origin === 'konecta' ? <Pressable onPress={() => openPostMenu(post)} style={s.action}><Ionicons name="open-outline" size={17} color={theme.colors.blue}/><Text style={s.actionText}>Ver na KONECTA</Text></Pressable> : <Pressable onPress={() => void openComments(post.id)} style={s.action}><Ionicons name="chatbubble-ellipses-outline" size={17} color={theme.colors.blue}/><Text style={s.actionText}>Comentar</Text></Pressable>}
+                {post.origin !== 'konecta' && isProfessional && post.author_id !== userId && <Pressable onPress={() => void helpPatient(post)} style={[s.action,s.help]}><Ionicons name="medkit-outline" size={17} color="white"/><Text style={[s.actionText,{color:'white'}]}>Ajudar paciente</Text></Pressable>}
               </View>
               {expanded === post.id && <View style={s.comments}>
                 {postComments.map(comment => <View key={comment.id} style={[s.comment, comment.parent_comment_id && { marginLeft: 22 }]}>
-                  <Text style={s.commentAuthor}>{names[comment.author_id] ?? 'Utilizador MEDLINK'}</Text>
-                  <Text style={s.commentText}>{comment.content}</Text>
+                  <ClickableName name={names[comment.author_id] ?? 'Utilizador MEDLINK'} userId={comment.author_id} style={s.commentAuthor}/>
+                  <LinkifiedText style={s.commentText}>{comment.content}</LinkifiedText>
                   <Pressable onPress={() => setReplyTo(comment)}><Text style={s.reply}>Responder</Text></Pressable>
                 </View>)}
                 {!!replyTo && <Text style={s.replying}>A responder a {names[replyTo.author_id] ?? 'utilizador'} · <Text onPress={() => setReplyTo(null)} style={s.reply}>Cancelar</Text></Text>}
@@ -213,6 +249,9 @@ const s=StyleSheet.create({
   post:{backgroundColor:'white',borderRadius:17,borderWidth:1,borderColor:theme.colors.border,padding:14,marginBottom:11},
   postHead:{flexDirection:'row',alignItems:'center',gap:10},
   avatar:{width:37,height:37,borderRadius:13,backgroundColor:theme.colors.blueLight,alignItems:'center',justifyContent:'center'},
+  avatarImage:{width:37,height:37,borderRadius:13,backgroundColor:theme.colors.blueLight},
+  mediaGrid:{marginTop:12,gap:7},
+  postImage:{width:'100%',height:220,borderRadius:12,backgroundColor:theme.colors.blueLight},
   author:{fontSize:12,fontWeight:'900',color:theme.colors.navy},
   date:{fontSize:9,color:theme.colors.muted,marginTop:3},
   postText:{fontSize:13,lineHeight:20,color:theme.colors.text,marginTop:13},
