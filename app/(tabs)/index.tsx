@@ -4,8 +4,10 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/constants/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function Home() {
+  const insets = useSafeAreaInsets();
   const [first, setFirst] = useState('');
   useEffect(() => {
     supabase?.auth.getUser().then(({ data }) => {
@@ -26,7 +28,7 @@ export default function Home() {
   ] as const;
 
   return (
-    <View style={s.page}>
+    <View style={[s.page, { paddingTop: insets.top + 12 }]}>
       <View style={s.header}>
         <View>
           <Text style={s.brand}>MEDLINK</Text>
