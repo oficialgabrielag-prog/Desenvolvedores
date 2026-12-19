@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "856786283970",
+    "firebase_url": "https://vital-folder-479213-j1-default-rtdb.firebaseio.com",
+    "project_id": "vital-folder-479213-j1",
+    "storage_bucket": "vital-folder-479213-j1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:856786283970:android:36bbc5c525129a7424ba5b",
+        "android_client_info": {
+          "package_name": "ao.medlink.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "856786283970-pehkp6hmad8jjpg23c0c8u00i6pea1m5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAes6OZ0Xdc60dukITfoayn1_qxNLlaq0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "856786283970-pehkp6hmad8jjpg23c0c8u00i6pea1m5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
