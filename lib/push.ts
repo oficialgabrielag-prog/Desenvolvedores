@@ -4,7 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { supabase } from '@/lib/supabase';
 
 export type PushRegistrationResult =
-  | { ok: true; token: string }
+  | { ok: true; token: string; provider: 'fcm' | 'expo' }
   | {
       ok: false;
       reason: 'unsupported' | 'preferences_disabled' | 'permission' | 'missing_project_id' | 'token_error' | 'database_error';
@@ -65,6 +65,30 @@ export async function registerPushDevice(
       };
     }
 
+    if (Platform.OS === 'android') {
+      const deviceToken = await Notifications.getDevicePushTokenAsync();
+      const token = String(deviceToken.data);
+      if (!token) throw new Error('O Android não devolveu um token FCM válido.');
+
+      const { error } = await client.from('device_push_tokens').upsert(
+        {
+          user_id: userId,
+          fcm_token: token,
+          device_platform: 'android',
+          last_seen_at: new Date().toISOString(),
+        },
+        { onConflict: 'fcm_token' },
+      );
+
+      if (error) {
+        console.error('[MEDLINK push] falha ao guardar token FCM:', error.message);
+        return { ok: false, reason: 'database_error', message: error.message };
+      }
+
+      console.info('[MEDLINK push] token FCM nativo registado.');
+      return { ok: true, token, provider: 'fcm' };
+    }
+
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
     if (!projectId) {
       return {
@@ -74,45 +98,24 @@ export async function registerPushDevice(
       };
     }
 
-    let token: string;
-    try {
-      token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error('[MEDLINK push] não foi possível obter Expo Push Token:', message);
-      return {
-        ok: false,
-        reason: 'token_error',
-        message,
-      };
-    }
-
+    const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     const { error } = await client.from('device_push_tokens').upsert(
       {
         user_id: userId,
         expo_push_token: token,
-        device_platform: Platform.OS,
+        device_platform: 'ios',
         last_seen_at: new Date().toISOString(),
       },
       { onConflict: 'expo_push_token' },
     );
 
     if (error) {
-      console.error('[MEDLINK push] falha ao guardar token:', {
-        code: error.code,
-        message: error.message,
-        details: error.details,
-        hint: error.hint,
-      });
-      return {
-        ok: false,
-        reason: 'database_error',
-        message: error.message,
-      };
+      console.error('[MEDLINK push] falha ao guardar token Expo:', error.message);
+      return { ok: false, reason: 'database_error', message: error.message };
     }
 
-    console.info('[MEDLINK push] token Expo registado para o dispositivo.');
-    return { ok: true, token };
+    console.info('[MEDLINK push] token Expo registado para iOS.');
+    return { ok: true, token, provider: 'expo' };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('[MEDLINK push] registo falhou:', message);
