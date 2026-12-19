@@ -4,6 +4,7 @@ const REQUIRED_PERMISSIONS = [
   'android.permission.RECORD_AUDIO',
   'android.permission.CAMERA',
   'android.permission.MODIFY_AUDIO_SETTINGS',
+  'android.permission.POST_NOTIFICATIONS',
   'android.permission.INTERNET',
   'android.permission.ACCESS_NETWORK_STATE',
 ];
