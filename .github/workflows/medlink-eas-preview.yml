@@ -188,7 +188,7 @@ jobs:
           )"
           echo "Completed EAS build: $BUILD_ID"
           npx eas-cli@latest build:download --build-id "$BUILD_ID" --non-interactive
-          APK="$(find . -type f -name '*.apk' -not -path './node_modules/*' -printf '%T@ %p\\n' | sort -nr | head -n 1 | cut -d' ' -f2-)"
+          APK="$(find . -type f -name '*.apk' -not -path './node_modules/*' -print | tail -n 1)"
           if [ -z "$APK" ]; then
             echo "The final APK could not be downloaded."
             exit 1
