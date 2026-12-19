@@ -20,7 +20,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { AudioSession } from '@livekit/react-native';
+import { AudioSession, VideoTrack } from '@livekit/react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Room, RoomEvent, Track } from 'livekit-client';
 import { supabase } from '@/lib/supabase';
@@ -45,6 +45,7 @@ export default function MedlinkBrainScreen() {
   const [connected, setConnected] = useState(false);
   const [agentConnected, setAgentConnected] = useState(false);
   const [agentSpeaking, setAgentSpeaking] = useState(false);
+  const [avatarVideoTrackRef, setAvatarVideoTrackRef] = useState<any>(null);
   const avatarPulse = useRef(new Animated.Value(1)).current;
   const avatarDrift = useRef(new Animated.Value(0)).current;
   const avatarJump = useRef(new Animated.Value(0)).current;
@@ -194,6 +195,21 @@ export default function MedlinkBrainScreen() {
         if (publication.kind === Track.Kind.Audio) {
           void publication.setSubscribed(voiceAllowedRef.current);
         }
+        if (publication.kind === Track.Kind.Video) {
+          void publication.setSubscribed(true);
+        }
+      });
+      room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
+        if (track.kind === Track.Kind.Video && participant.identity !== room.localParticipant.identity) {
+          setAvatarVideoTrackRef({ participant, publication, source: publication.source });
+        }
+      });
+      room.on(RoomEvent.TrackUnsubscribed, (track, publication, participant) => {
+        if (track.kind === Track.Kind.Video && participant.identity !== room.localParticipant.identity) {
+          setAvatarVideoTrackRef(current =>
+            current?.publication?.trackSid === publication.trackSid ? null : current
+          );
+        }
       });
 
       room.on(RoomEvent.ActiveSpeakersChanged, speakers => {
@@ -207,6 +223,7 @@ export default function MedlinkBrainScreen() {
         setConnected(false);
         setAgentConnected(false);
         setAgentSpeaking(false);
+        setAvatarVideoTrackRef(null);
         setMicrophoneEnabled(false);
         roomRef.current = null;
         if (audioActiveRef.current) {
@@ -254,6 +271,7 @@ export default function MedlinkBrainScreen() {
     roomRef.current = null;
     setConnected(false);
     setAgentConnected(false);
+    setAvatarVideoTrackRef(null);
     setMicrophoneEnabled(false);
     voiceAllowedRef.current = false;
     if (room) {
@@ -473,7 +491,11 @@ export default function MedlinkBrainScreen() {
             { scale: avatarPulse },
           ],
         }]}>
-          <Image source={{ uri: 'https://eurzkmedgpulncxemqil.supabase.co/storage/v1/object/public/medlink-assistant/file_0000000033c88246ab465b5a7b8aafed.png' }} style={s.fullAvatar} resizeMode="contain" accessibilityLabel="Assistente virtual MEDLINK em tamanho grande" />
+          {avatarVideoTrackRef ? (
+            <VideoTrack trackRef={avatarVideoTrackRef} style={s.fullAvatar} />
+          ) : (
+            <Image source={{ uri: 'https://eurzkmedgpulncxemqil.supabase.co/storage/v1/object/public/medlink-assistant/file_0000000033c88246ab465b5a7b8aafed.png' }} style={s.fullAvatar} resizeMode="contain" accessibilityLabel="Retrato da assistente virtual MEDLINK" />
+          )}
         </Animated.View>
         <View style={s.avatarStatusPill}>
           <View style={[s.dot, connected ? s.online : s.offline]} />
