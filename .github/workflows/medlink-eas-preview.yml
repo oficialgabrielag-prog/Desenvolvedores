@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   configure-and-build:
-    name: Link MEDLINK to konectaonline and build APK
+    name: Link MEDLINK to medlinkao and build APK
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -52,29 +52,6 @@ jobs:
           else
             npm install --include=dev --no-audit --no-fund
           fi
-
-      - name: Inspect baseline APK permissions before correction
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          CI: "1"
-        run: |
-          set -e
-          npx eas-cli@latest build:download --build-id 97fcd2e7-8c53-4da2-998c-501f59ce179b --non-interactive
-          APK="$(find /tmp/runner/eas-cli-nodejs/eas-build-run-cache -type f -name '*.apk' -print -quit)"
-          if [ -z "$APK" ]; then
-            echo "Baseline APK was not downloaded; cannot produce the before-permissions report."
-            exit 1
-          fi
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
-          AAPT2="$(find "$SDK_ROOT/build-tools" -type f -name aapt2 | sort -V | tail -n 1)"
-          if [ -z "$AAPT2" ]; then
-            echo "aapt2 was not found in the Android SDK."
-            exit 1
-          fi
-          echo "===== AAPT2 PERMISSIONS — BEFORE CORRECTION ====="
-          "$AAPT2" dump permissions "$APK" | tee /tmp/medlink-permissions-before.txt
-          cp "$APK" /tmp/medlink-before.apk
-          rm -f "$APK"
 
       - name: Regenerate valid MEDLINK Android icon
         run: |
@@ -151,11 +128,11 @@ jobs:
           print("All required Android permissions are present as normal manifest declarations.")
           PY
 
-      - name: Link or create EAS project under konectaonline
+      - name: Create or link EAS project under medlinkao
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           CI: "1"
-        run: npx eas-cli@latest init --account konectaonline
+        run: npx eas-cli@latest init --force --account medlinkao
 
       - name: Save EAS project ID to repository
         run: |
