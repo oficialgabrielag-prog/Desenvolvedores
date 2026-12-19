@@ -65,6 +65,18 @@ export default function RootLayout() {
   }, [navigationRef, pathname]);
 
   useEffect(() => {
+    const originalWarn = console.warn.bind(console);
+    console.warn = (...args: Parameters<typeof console.warn>) => {
+      const message = args.map(value => String(value)).join(' ');
+      if (message.includes('was not handled by any navigator') || message.includes('not handled')) {
+        console.error('[MEDLINK navigation] action not handled', ...args);
+      }
+      originalWarn(...args);
+    };
+    return () => { console.warn = originalWarn; };
+  }, []);
+
+  useEffect(() => {
     const errorUtils = (globalThis as any).ErrorUtils;
     if (!errorUtils?.getGlobalHandler || !errorUtils?.setGlobalHandler) return;
     const previous = errorUtils.getGlobalHandler();
