@@ -46,10 +46,10 @@
       },
       "bitcode": false
     },
-    "owner": "konectaonline",
+    "owner": "medlinkao",
     "extra": {
       "router": {"asyncRoutes": {"web": true}},
-      "eas": {"projectId": "f571ac90-f099-4bd0-b26c-5d4fc14d8343"}
+      "eas": {"projectId": "f4b8c3d0-8a4d-4d3c-9e2a-1f6b7a4d2c91"}
     },
     "icon": "./assets/medlink-icon.png",
     "splash": {"image": "./assets/medlink-icon.png", "resizeMode": "contain", "backgroundColor": "#FFFFFF"}
